@@ -1,0 +1,28 @@
+# Atomic Raydium state guard — research prototype
+
+Status: draft program source, not compiled or deployed. No custody, PDA vault, token authority or CPI. Existing three-instruction Raydium SDK route is unchanged. This prototype is deliberately opt-in and must not be used for real funds.
+
+## Guarantee under test
+
+A trader approves a commitment to a particular finalized CPMM pool snapshot. The signed transaction has exactly four top-level instructions: ComputeBudget limit, ComputeBudget price, Ghost State Guard, Raydium swap_base_input. The guard reads the real Instructions sysvar, checks its own position and the following Raydium instruction and checks that the four relevant accounts are the exact ones referenced by that swap. It verifies the owner and a hash of account address, owner, lamports, length and entire data for configuration, pool, input vault and output vault, in that order. The guarded swap must fail if the approved state has changed. Solana transactions execute atomically, so there is no other transaction interleaved between this assertion and its following swap.
+
+This enforces an exact state precondition for the trader's signed route, NOT FIFO ordering of external trades. Another trader can move the pool first and cause rejection, rather than forcing a worse fill. It does not ensure inclusion, fairness, pool exclusivity, independent witness consensus, code immutability or quantum-safe chain signatures. Strict state pinning can cause frequent rejection in active pools; an adversary may intentionally cause denial of service. Fees can still be charged for a failed transaction. Slippage limits remain necessary. It is not a complete price model or proof of finality. The on-chain program has no funds management authority and does not verify PQ witnesses. Users who sign a direct swap without the guard are outside this guarantee.
+
+## Commitment encoding
+
+SHA-256 for each leaf over the literal ASCII QG/STATE/ACCOUNT/1, 32 raw address bytes, 32 raw owner bytes, lamports as little-endian u64, data length as little-endian u32 and exact account data. Root is SHA-256 of ASCII QG/STATE/ROOT/1 followed by four ordered leaves. No JSON encoding or base58 inside hashes. Duplicate account addresses are rejected. The client takes independently reviewed account bytes from a coherent finalized snapshot and must not silently refresh the signed commitment after a state change. The program accepts a 32-byte root and reads the actual accounts at execution.
+
+The JavaScript helper in src/state-commitment.js passed two unit tests in Node 22.16.0 (source and test Git blobs match). Cross-language vector for index i=0..3: address = byte(i+1) repeated 32 times, owner = byte(8 if i<2 else 9) repeated 32 times, lamports = 100+i, data = [i,42]. Expected root bbbdb79ac4ff68bd86c1178aa2c49ca3af9d5a869cb499e02b0561815a501475.
+
+## Mandatory next integration gates
+
+1. Run the current v0.9 local ordering challenge and record actual results. Do not claim it passed without evidence.
+2. In a separate branch, compile programs/state-guard using a pinned SBF toolchain and generate a Cargo.lock; the assistant container has neither cargo nor cargo-build-sbf. Record toolchain and ELF SHA-256. Review source against pinned Solana APIs and test cross-language vector.
+3. Extend the strict SDK policy with an explicit four-instruction guarded mode, separate from the existing three-instruction policy. Pin guard program identity and trusted local ELF, exact guard account metas and root, same Raydium roles/amounts/priority fee, no extra instructions, approved message digest, size and blockhash expiry. Do not relax default policy. Use a fresh local validator seeded with the existing Raydium fixture and compiled guard. No production program address.
+4. With fixed initial snapshot, prove valid guarded swap finalizes and balances reconcile. Then modify pool through the existing fixed synthetic competing local swap; simulate the original guarded transaction and require guard error at index 2 (custom 1), with no successful Raydium invocation. Compare with the loose minimum-only control. Verify failed actual local transaction rolls back state, except allowed fee, with no output tokens. Do not auto-refresh a commitment.
+5. Reject substituted vault/config, wrong account order/owner, incorrect root, extra instruction, wrong program ID and missing guard; measure transaction bytes, compute usage, stale rejection rate. Record exact program and fixture versions, genesis, signatures and ledger evidence. All execution local with synthetic funds and no real keys.
+6. Claude independent review of guard, Rust dependencies, on-chain instruction introspection, account privileges, failure semantics, program identity pinning and limits. No live deploy or real-money execution until explicit owner approval and release gates.
+
+The prototype is intentionally not a new DEX and does not require custody or new liquidity. A genuinely protected batch venue would require a separate design and liquidity decision. This is a narrower practical guard for the existing public DEX route.
+
+References: https://solana.com/docs/core/instructions/instruction-introspection ; https://solana.com/developers/docs/core/transactions ; https://docs.rs/solana-program/2.3.0/solana_program/
