@@ -4,18 +4,32 @@ import {decodeAddress} from './lookup.js';
 export const RAYDIUM_CPMM='CPMMoo8L3F4NbTegBCKVNunggL7H1ZpdTHKxQB5qKP1C';
 export const COMPUTE_BUDGET='ComputeBudget111111111111111111111111111111';
 export const SPL_TOKEN='TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA';
+export const INSTRUCTIONS_SYSVAR='Sysvar1nstructions1111111111111111111111111';
 const DISC=createHash('sha256').update('global:swap_base_input').digest().subarray(0,8);
 const FIELDS=['payer','authority','ammConfig','pool','source','destination','inputVault','outputVault','inputTokenProgram','outputTokenProgram','inputMint','outputMint','observation'];
 const WRITABLE=new Set([0,3,4,5,6,7,12]);
 function u64(x){if(typeof x!=='bigint'||x<0n||x>0xffffffffffffffffn)throw Error('Expected u64 bigint');return x;}
 /** Offline exact-input policy for the pinned Raydium CPMM instruction layout. */
-export function guardRaydiumSwap(bytes,approval,policy){
+export function guardRaydiumSwap(bytes,approval,policy){return verifySwap(bytes,approval,policy,false);}
+/** Explicit opt-in state assertion policy; default three-instruction guard remains unchanged. */
+export function guardRaydiumStateSwap(bytes,approval,policy){return verifySwap(bytes,approval,policy,true);}
+function verifySwap(bytes,approval,policy,guarded){
  const tx=guard(bytes,approval);
- if(!policy||!policy.accounts||tx.decodedInstructions.length!==3||tx.resolvedAccounts.filter(a=>a.signer).length!==1)throw Error('Unsupported swap shape');
+ if(!policy||!policy.accounts||tx.decodedInstructions.length!==(guarded?4:3)||tx.resolvedAccounts.filter(a=>a.signer).length!==1)throw Error('Unsupported swap shape');
  const {accounts}=policy;
  for(const field of FIELDS)decodeAddress(accounts[field]);
  if(accounts.payer!==tx.feePayer||accounts.inputTokenProgram!==SPL_TOKEN||accounts.outputTokenProgram!==SPL_TOKEN||accounts.source===accounts.destination||accounts.inputMint===accounts.outputMint||accounts.inputVault===accounts.outputVault)throw Error('Unsupported token or account policy');
- const [limit,price,swap]=tx.decodedInstructions;
+ const [limit,price]=tx.decodedInstructions,swap=tx.decodedInstructions.at(-1);
+ if(guarded){
+  const assertion=policy.stateGuard,ix=tx.decodedInstructions[2];
+  if(!assertion||typeof assertion.root!=='string'||!/^[0-9a-f]{64}$/.test(assertion.root))throw Error('Missing independently approved state root');
+  decodeAddress(assertion.programId);
+  if([COMPUTE_BUDGET,RAYDIUM_CPMM,SPL_TOKEN,INSTRUCTIONS_SYSVAR].includes(assertion.programId)||ix.program!==assertion.programId||ix.dataHex!==assertion.root||ix.accounts.length!==5)throw Error('State assertion mismatch');
+  const expected=[accounts.ammConfig,accounts.pool,accounts.inputVault,accounts.outputVault,INSTRUCTIONS_SYSVAR];
+  if(new Set(expected).size!==5||expected.includes(assertion.programId))throw Error('Duplicate state assertion account');
+  for(let i=0;i<5;i++){const a=ix.accounts[i];if(a.address!==expected[i]||a.signer||a.writable!==(i>0&&i<4))throw Error('State assertion account mismatch');}
+  const program=tx.resolvedAccounts.find(a=>a.address===assertion.programId);if(!program||program.signer||program.writable)throw Error('Invalid state guard program privileges');
+ }else if(policy.stateGuard!==undefined){throw Error('State guard requires explicit guarded policy');}
  if(limit.program!==COMPUTE_BUDGET||price.program!==COMPUTE_BUDGET||swap.program!==RAYDIUM_CPMM)throw Error('Unexpected program sequence');
  if(limit.accounts.length!==1||limit.accounts[0].address!==tx.marker||price.accounts.length!==0)throw Error('Unexpected compute budget accounts');
  const l=Buffer.from(limit.dataHex,'hex'),p=Buffer.from(price.dataHex,'hex');
