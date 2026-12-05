@@ -36,3 +36,7 @@ Original PoC must be adapted to v2 signed header and supplied opening salt so it
 ## Release status
 
 Source-only research preview is conditional GO according to reviewer; packaged SDK remains private, pending complete v0.16 native regression, original PoC regression, review of fixes, package-content check and explicit publication approval. Production NO-GO. No Rust source changes, mainnet sends, contract deployment or funds moved. No claim of prevention of all sandwich attacks.
+
+## Assistant focused verification
+
+Executed two new plaintext-commitment tests on Node 22.16.0: 2 pass, zero fail; exact tested source and test Git blobs match (b48bec4ae375362caa1653132fbd93393b81b053 and f58eb2bb5c3070c61d02cdd91c95cf2d9acd06ba). A direct zero-I/O relay-stub test also passed for both opt-in values; source blob 7776f110f8930098648fafbc071e3a0a98327781 matches. This environment lacks Node 24 native ML-KEM and ML-DSA, so the exact native quorum regression, Claude's original PoC, full v0.16 suite and new rebuild wrapper remain pending. Expected native suite 75 pass, 0 fail, one expected skip (76 total), not an observed result. Rust source and Cargo.lock blobs remain identical to v0.15.
