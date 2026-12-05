@@ -1,0 +1,20 @@
+{
+  "source": "Owner terminal output, not independently executed by assistant",
+  "sourceCommit": "d644140c64e20a766f6364f1724676309a9ff742",
+  "sdkVersion": "0.14.0-alpha.0",
+  "state": "same-machine-locked-build-reproduced",
+  "build": {
+    "command": "cargo build-sbf --tools-version v1.57 --manifest-path <fresh archive>/programs/state-guard/Cargo.toml -- --locked",
+    "freshGitArchive": true,
+    "elapsedSeconds": 50.85,
+    "errors": 0,
+    "warnings": [
+      "unexpected cfg custom-heap",
+      "unexpected cfg custom-panic"
+    ],
+    "cargoLockSha256": "1df9ad83532c70081c186b666b340e02a21136c021af06b56d21bcdafc49b2d1",
+    "elfSha256": "70fda69201b04353fc312badc72da885581a19df01f6aba3d01bf00c0ff78702",
+    "byteForByteMatch": true
+  },
+  "limitations": "Repeat build on owner machine using existing toolchain and dependency cache. Independent environment reproduction, dependency advisory review and independent security review remain pending. No deployment or real funds."
+}
