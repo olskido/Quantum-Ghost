@@ -85,3 +85,7 @@ Owner-provided v0.5 output: 31 passes, 0 failures, 1 expected skip. Added an opt
 ## v0.7 Raydium evidence verification
 
 See [RAYDIUM_EVIDENCE.md](docs/RAYDIUM_EVIDENCE.md). Read-only RPC account-state verification and finalized swap token balance evidence checks are implemented. Four new mocked RPC tests passed on Node 22.16.0; full Node 24 regression and actual local validator/DEX execution remain pending. No real-money operation or demonstrated MEV protection.
+
+## v0.8 actual local transfer accepted; Raydium rehearsal prepared
+
+The owner supplied v0.7 evidence of 39 passed tests, zero failures and a finalized 0.01 local SOL transfer through the native witnessed workflow. See [evidence/local-transfer-v0.7.json](evidence/local-transfer-v0.7.json). v0.8 adds a read-only public Raydium program/pool snapshot, synthetic token fixtures and a dedicated loopback validator swap rehearsal, with negative slippage simulation and finalized ledger reconciliation required. Four new offline tests passed; actual DEX execution remains pending. See [RAYDIUM_REHEARSAL.md](docs/RAYDIUM_REHEARSAL.md). No mainnet transactions or live MEV-resistance claims.
