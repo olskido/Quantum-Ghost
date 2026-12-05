@@ -16,6 +16,7 @@ import {fetchPublicFixture,pubkey,syntheticTokenAccount,buildRaydiumFixtureSwap,
 import {RAYDIUM_CPMM,SPL_TOKEN} from '../src/raydium.js';
 import {waitForRaydiumProbe} from '../src/program-ready.js';
 import {readQuote,compareQuotes,submitLocalOnce} from '../src/order-challenge.js';
+import {classifyReservedQuote} from '../src/quote-status.js';
 const check=(ok,msg)=>{if(!ok)throw Error(msg);};
 check(process.argv.length===3&&['--execute-local-fork','--challenge-local-ordering'].includes(process.argv[2]),'Use --execute-local-fork or --challenge-local-ordering');
 const challenge=process.argv[2]==='--challenge-local-ordering';
@@ -24,7 +25,7 @@ const port=8897, url='http://127.0.0.1:8897';
 const available=port=>new Promise(resolve=>{const s=createConnection({host:'127.0.0.1',port});s.once('connect',()=>{s.destroy();resolve(false);});s.once('error',e=>resolve(e.code==='ECONNREFUSED'));s.setTimeout(1000,()=>{s.destroy();resolve(false);});});
 for(const p of [port,port+1,9911,19099])check(await available(p),'Port occupied: '+p+'; no existing validator will be stopped');
 let rpcId=0;
-const methods=new Set(['getGenesisHash','getVersion','getSlot','getMultipleAccounts','getLatestBlockhash','getFeeForMessage','simulateTransaction','sendTransaction','getSignatureStatuses','getTransaction']);
+const methods=new Set(['getGenesisHash','getVersion','getSlot','getBlockHeight','getMultipleAccounts','getLatestBlockhash','getFeeForMessage','simulateTransaction','sendTransaction','getSignatureStatuses','getTransaction']);
 const call=async(method,params=[])=>{
  check(methods.has(method),'Local RPC method refused');const id=++rpcId;
  const response=await fetch(url,{method:'POST',redirect:'error',signal:AbortSignal.timeout(10000),headers:{'content-type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id,method,params})});
@@ -48,7 +49,7 @@ let childError=null;child.once('error',e=>{childError=e;});
 const stop=()=>{if(child.exitCode===null&&child.signalCode===null&&child.pid)child.kill('SIGTERM');};
 process.once('SIGINT',()=>{stop();process.exit(130);});process.once('SIGTERM',()=>{stop();process.exit(143);});
 const resources=[];
-try{
+rehearsal: try{
  let genesis;const deadline=Date.now()+120000;
  while(Date.now()<deadline){if(childError)throw childError;check(child.exitCode===null&&child.signalCode===null,'Validator exited; inspect '+join(dir,'validator.log'));try{genesis=await call('getGenesisHash');break;}catch{await sleep(500);}}
  check(genesis,'Local validator startup timeout');validateLocalGenesis(genesis,genesis);
@@ -63,7 +64,8 @@ try{
   throw Error('Expected actual Raydium slippage rejection; diagnostic evidence saved to '+join(dir,'failure.json')+'; inspect validator.log');
  }
  console.log('Raydium slippage rejection verified at finalized bank '+readiness.slot+' after '+readiness.attempts+' readiness checks.');
- const latest=(await call('getLatestBlockhash',[{commitment:'finalized',minContextSlot:readiness.slot}]))?.value;
+ const latest=(await call('getLatestBlockhash',[{commitment:'confirmed',minContextSlot:readiness.slot}]))?.value;
+ check(Number.isSafeInteger(latest?.lastValidBlockHeight),'Missing transaction expiration height');
  const swap=buildRaydiumFixtureSwap({payer,accounts,blockhash:latest?.blockhash});
  const snapshot=await verifyRaydiumAccounts(swap.policy,{call,expectedGenesisHash:genesis,minContextSlot:readiness.slot});
  check(snapshot.source===10000000n&&snapshot.destination===0n,'Unexpected synthetic account balances');
@@ -92,10 +94,26 @@ try{
   const strict=buildRaydiumFixtureSwap({payer,accounts,blockhash:fresh?.blockhash,minimumOut:baseline});
   const stale=(await call('simulateTransaction',[strict.bytes.toString('base64'),{...simOptions,minContextSlot:competingEvidence.slot}]))?.value;
   check(stale?.err?.InstructionError?.[0]===2&&stale.err.InstructionError[1]?.Custom===6005,'Expected stale strict quote to reject');
-  const after=readQuote((await call('simulateTransaction',[entry.transactionBase64,{...simOptions,minContextSlot:competingEvidence.slot,accounts:{encoding:'base64',addresses:[accounts.destination]}}]))?.value,SPL_TOKEN);
+  const height=await call('getBlockHeight',[{commitment:'confirmed',minContextSlot:competingEvidence.slot}]);
+  check(Number.isSafeInteger(height),'Invalid current block height');
+  const post=(await call('simulateTransaction',[entry.transactionBase64,{...simOptions,minContextSlot:competingEvidence.slot,accounts:{encoding:'base64',addresses:[accounts.destination]}}]))?.value;
+  const status=classifyReservedQuote(post);
+  const diagnostic={state:'local-ordering-challenge-'+status,genesis,validatorVersion:version?.['solana-core'],baselineOutputRaw:baseline.toString(),competingInputRaw:competingEvidence.input.toString(),competingSignature:competingEvidence.signature,competingFinalizedSlot:competingEvidence.slot,strictQuoteRejectionCode:6005,reservedSignature:entry.transaction.signature,planId:plan.planId,currentBlockHeight:height,lastValidBlockHeight:latest.lastValidBlockHeight,simulationError:post?.err??null,simulationLogs:post?.logs??[],reservedSubmitted:false,externalOrderingPrevented:false,mevProtectionDemonstrated:false,realFunds:false};
+  writeFileSync(join(dir,'reserved-quote.json'),JSON.stringify(diagnostic,null,2)+'\n',{mode:0o600});
+  if(status!=='success'||height>latest.lastValidBlockHeight){
+   console.log(JSON.stringify(diagnostic,null,2));
+   if(status==='minimum-output-rejected'&&height<=latest.lastValidBlockHeight){
+    console.log('Original signed minimum-output bound rejected the changed pool; reserved swap not submitted.');
+    break rehearsal;
+   }
+   throw Error('Reserved order cannot be submitted; inspect reserved-quote.json; no replacement or retry authorized');
+  }
+  const after=readQuote(post,SPL_TOKEN);
   challengeEvidence={...compareQuotes(baseline,after),competingInputRaw:competingEvidence.input.toString(),competingSignature:competingEvidence.signature,competingFinalizedSlot:competingEvidence.slot,strictQuoteRejectionCode:6005,externalOrderingPrevented:false};
   console.log(JSON.stringify(challengeEvidence,null,2));
  }
+ const currentHeight=await call('getBlockHeight',[{commitment:'confirmed'}]);
+ check(Number.isSafeInteger(currentHeight)&&currentHeight<=latest.lastValidBlockHeight,'Reserved order blockhash expired; no replacement authorized');
  const sim=(await call('simulateTransaction',[entry.transactionBase64,simOptions]))?.value;check(sim?.err===null,'Raydium positive simulation failed: '+JSON.stringify(sim?.err));
  const fee=(await call('getFeeForMessage',[swap.msg.toString('base64'),{commitment:'confirmed'}]))?.value;check(Number.isSafeInteger(fee)&&fee<=1000000,'Unexpected local fee');
  check(child.exitCode===null&&child.signalCode===null,'Validator exited');validateLocalGenesis(genesis,await call('getGenesisHash'));
