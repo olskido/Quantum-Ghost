@@ -19,7 +19,7 @@ function setup(t,{algorithm='ed25519',maxOrders=3}={}){
  t.after(()=>{try{journal.close();}finally{rmSync(dir,{recursive:true,force:true});}});
  // Structurally valid synthetic envelope for the authentication tests, not actual encryption.
  const envelope={suite:'QG1/ML-KEM-768/HKDF-SHA256/AES-256-GCM',kid:'b'.repeat(64),kem:Buffer.alloc(1088,1).toString('base64'),iv:Buffer.alloc(12,2).toString('base64'),ciphertext:'Aw==',tag:Buffer.alloc(16,4).toString('base64')};
- return {sender,authority,scope,envelope,options,path,make:(extra={})=>createTicket(envelope,sender.privateKey,{scope,issuedAt:t0,expiresAt:t0+5000,...extra}),clock:n=>{now=n;},get journal(){return journal;},reopen:()=>{journal.close();journal=new GhostJournal(path,options);}};
+ return {sender,authority,scope,envelope,options,path,make:(extra={})=>createTicket(envelope,sender.privateKey,{scope,issuedAt:t0,expiresAt:t0+5000,plaintextCommitment:'c'.repeat(64),...extra}),clock:n=>{now=n;},get journal(){return journal;},reopen:()=>{journal.close();journal=new GhostJournal(path,options);}};
 }
 test('signed ticket binds ciphertext, sender, exact scope and expiry',t=>{
  const s=setup(t),ticket=s.make();
@@ -29,6 +29,8 @@ test('signed ticket binds ciphertext, sender, exact scope and expiry',t=>{
  assert.throws(()=>verify(changed),/commitment/);
  assert.throws(()=>verify(ticket,{...s.scope,cutoff:s.scope.cutoff+1}),/scope/);
  assert.throws(()=>verify(ticket,s.scope,ticket.header.expiresAt),/current/);
+ const changedCommit=structuredClone(ticket);changedCommit.header.plaintextCommitment='d'.repeat(64);assert.throws(()=>verify(changedCommit),/signature/);
+ const legacy=structuredClone(ticket);legacy.header.version=1;delete legacy.header.plaintextCommitment;assert.throws(()=>verify(legacy));
  const wrong=c.generateKeyPairSync('ed25519');
  assert.throws(()=>verifyTicket(ticket,wrong.publicKey,{scope:s.scope,now:t0}),/Sender/);
  const mutated=structuredClone(ticket);mutated.header.nonce='f'.repeat(64);
@@ -74,7 +76,7 @@ test('clock rollback and journal scope changes are rejected',t=>{
 });
 test('unknown sender and altered envelope are not admitted',t=>{
  const s=setup(t),other=c.generateKeyPairSync('ed25519');
- const ticket=createTicket(s.envelope,other.privateKey,{scope:s.scope,issuedAt:t0,expiresAt:t0+5000});
+ const ticket=createTicket(s.envelope,other.privateKey,{scope:s.scope,issuedAt:t0,expiresAt:t0+5000,plaintextCommitment:'c'.repeat(64)});
  assert.throws(()=>s.journal.admit(ticket),/Unknown/);
  const bad=s.make();bad.envelope.iv=Buffer.alloc(12,9).toString('base64');
  assert.throws(()=>s.journal.admit(bad),/commitment/);
@@ -92,6 +94,7 @@ test('one-time ML-KEM opening is gated by signed frozen transcript and exact roo
  assert.throws(()=>prepared.releaseOpening({...proof,observedRoot:'f'.repeat(64)}),/root/);
  const release=prepared.releaseOpening(proof);
  assert.deepEqual(openReleasedOrder(prepared.ticket,s.sender.publicKey,release,proof),payload);
+ assert.throws(()=>openReleasedOrder(prepared.ticket,s.sender.publicKey,{...release,salt:'00'.repeat(32)},proof),/Plaintext commitment mismatch/);
  assert.throws(()=>openReleasedOrder(prepared.ticket,s.sender.publicKey,{...release,ticketId:'f'.repeat(64)},proof));
  assert.throws(()=>openReleasedOrder(prepared.ticket,s.sender.publicKey,release,{...proof,now:t0+5000}),/current/);
 });
