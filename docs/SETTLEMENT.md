@@ -1,5 +1,7 @@
 # Witnessed transaction settlement planning (v0.4 research)
 
+> **v0.16 research update:** See [REVIEW_REMEDIATION.md](REVIEW_REMEDIATION.md) and the current [README](../README.md). Historical milestones below retain their original version context. Signed tickets now require v2 plaintext commitment and salt at reveal; v1 rejected. Mainnet relay disabled; no production release.
+
 This module is a local transaction binding and reservation prototype, **not an on-chain settlement program or live executor**. It is intentionally limited to the localnet scope label and at most 16 orders. The label is not evidence of a transaction's actual cluster; only synthetic transactions should be used. No code in this module sends transactions.
 
 ## Flow
