@@ -54,7 +54,12 @@ try{
  const negative=buildRaydiumFixtureSwap({payer,accounts,blockhash:latest.blockhash,minimumOut:0xffffffffffffffffn});
  const simOptions={encoding:'base64',sigVerify:true,replaceRecentBlockhash:false,commitment:'confirmed'};
  const reject=(await call('simulateTransaction',[negative.bytes.toString('base64'),simOptions]))?.value;
- check(reject?.err?.InstructionError?.[0]===2&&reject.err.InstructionError[1]?.Custom===6005,'Expected actual Raydium slippage rejection, got '+JSON.stringify(reject?.err));
+ if(!(reject?.err?.InstructionError?.[0]===2&&reject.err.InstructionError[1]?.Custom===6005)){
+  const details={state:'local-raydium-negative-simulation-failed',validatorVersion:version?.['solana-core'],programSha256:fixture.programSha256,programDeploymentSlot:fixture.programDeploymentSlot,elfFlags:fixture.binary.length>=52?fixture.binary.readUInt32LE(48):null,elfLength:fixture.binary.length,error:reject?.err??null,logs:reject?.logs??[],unitsConsumed:reject?.unitsConsumed??null};
+  writeFileSync(join(dir,'failure.json'),JSON.stringify(details,null,2)+'\n',{mode:0o600});
+  console.error(JSON.stringify(details,null,2));
+  throw Error('Expected actual Raydium slippage rejection; diagnostic evidence saved to '+join(dir,'failure.json')+'; inspect validator.log');
+ }
  const sender=c.generateKeyPairSync('ml-dsa-65'),authority=c.generateKeyPairSync('ml-dsa-65'),keys=Array.from({length:4},()=>c.generateKeyPairSync('ml-dsa-65')),pubs=keys.map(k=>k.publicKey),senderId=keyFingerprint(sender.publicKey);
  const issuedAt=Date.now(),scope={network:'localnet',audience:witnessAudience(pubs),epoch:c.randomBytes(16).toString('hex'),cutoff:issuedAt+4000,maxOrders:1,authority:keyFingerprint(authority.publicKey)};
  const resolveSender=id=>id===senderId?sender.publicKey:null;
