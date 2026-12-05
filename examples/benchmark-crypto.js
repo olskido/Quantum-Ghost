@@ -1,0 +1,59 @@
+import * as c from 'node:crypto';
+import {mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir,platform,arch,cpus} from 'node:os';
+import {join} from 'node:path';
+import {setTimeout as sleep} from 'node:timers/promises';
+import {base58} from '../src/guard.js';
+import {keyFingerprint} from '../src/ticket.js';
+import {GhostJournal} from '../src/journal.js';
+import {GhostWitness,witnessAudience} from '../src/witness.js';
+import {prepareSettlementOrder,SettlementJournal} from '../src/settlement.js';
+import {buildRaydiumFixtureSwap,pubkey,DEMO_POOL,USDC,WSOL} from '../src/raydium-fork.js';
+import {CPMM_AUTHORITY} from '../src/raydium-evidence.js';
+import {SPL_TOKEN} from '../src/raydium.js';
+import {summarizeTimings} from '../src/benchmark-stats.js';
+const check=(ok,msg)=>{if(!ok)throw Error(msg);};
+check(process.argv.length===2,'Benchmark takes no external inputs');
+check(typeof c.encapsulate==='function'&&typeof c.decapsulate==='function','Node 24 native PQ crypto required');
+const t=performance.now(),sender=c.generateKeyPairSync('ml-dsa-65'),authority=c.generateKeyPairSync('ml-dsa-65'),witnesses=Array.from({length:4},()=>c.generateKeyPairSync('ml-dsa-65'));
+const keyGenerationMs=performance.now()-t,pubs=witnesses.map(w=>w.publicKey),senderId=keyFingerprint(sender.publicKey),authorityId=keyFingerprint(authority.publicKey),audience=witnessAudience(pubs);
+const resolveSender=id=>id===senderId?sender.publicKey:null;
+const address=()=>base58(c.randomBytes(32));
+async function runBatch(count){
+ const dir=mkdtempSync(join(tmpdir(),'qg-bench-')),resources=[],metrics={};
+ const elapsed=(name,fn)=>{const start=performance.now(),result=fn();metrics[name]=performance.now()-start;return result;};
+ try{
+  const fixtures=elapsed('buildAndSign',()=>Array.from({length:count},()=>{
+   const payer=c.generateKeyPairSync('ed25519'),accounts={payer:pubkey(payer.publicKey),pool:DEMO_POOL,authority:CPMM_AUTHORITY,ammConfig:address(),source:address(),destination:address(),inputVault:address(),outputVault:address(),observation:address(),inputMint:USDC,outputMint:WSOL,inputTokenProgram:SPL_TOKEN,outputTokenProgram:SPL_TOKEN};
+   return buildRaydiumFixtureSwap({payer,accounts,blockhash:address(),stateGuard:{programId:address(),root:c.randomBytes(32).toString('hex')}});
+  }));
+  const issuedAt=Date.now(),scope={network:'localnet',audience,authority:authorityId,epoch:c.randomBytes(16).toString('hex'),cutoff:issuedAt+1000,maxOrders:count};
+  const {journal,signers,settlement}=elapsed('databaseSetup',()=>{
+   const journal=new GhostJournal(join(dir,'journal.sqlite'),{scope,authorityPrivateKey:authority.privateKey,resolveSender});resources.push(journal);
+   const signers=witnesses.slice(0,3).map((w,i)=>{const x=new GhostWitness(join(dir,'witness-'+i+'.sqlite'),{privateKey:w.privateKey,witnessPublicKeys:pubs,authorityPublicKey:authority.publicKey});resources.push(x);return x;});
+   const settlement=new SettlementJournal(join(dir,'settlement.sqlite'));resources.push(settlement);return {journal,signers,settlement};
+  });
+  const prepared=elapsed('encryptAndAuthenticate',()=>fixtures.map(f=>prepareSettlementOrder(f.bytes,f.approval,sender.privateKey,{scope,witnessPublicKeys:pubs,issuedAt,expiresAt:issuedAt+60000})));
+  const receipts=elapsed('admit',()=>prepared.map(p=>journal.admit(p.ticket)));
+  const wait=performance.now();await sleep(Math.max(0,scope.cutoff-Date.now())+5);metrics.cutoffWait=performance.now()-wait;
+  const transcript=elapsed('freezeAndRead',()=>{journal.freeze();return journal.transcript();});
+  const votes=elapsed('witnessVotes',()=>signers.map(w=>w.vote(scope,transcript)));
+  const proof={scope,transcript,authorityPublicKey:authority.publicKey,witnessPublicKeys:pubs,votes};
+  const openings=elapsed('releaseOpenings',()=>prepared.map((p,i)=>({ticket:p.ticket,release:p.releaseOpening({...proof,receipt:receipts[i]})})));
+  const approvals=new Map(receipts.map((r,i)=>[r.ticketId,fixtures[i].approval]));
+  const plan=elapsed('verifyOpenAndReserve',()=>settlement.reserve({...proof,openings,resolveSender,resolveApproval:(id,t)=>id===senderId?approvals.get(t):null}));
+  check(plan.entries.length===count&&plan.entries.every((e,i)=>e.transactionBase64===fixtures[i].bytes.toString('base64')),'Benchmark exact order mismatch');
+  const phases=Object.keys(metrics).filter(k=>k!=='cutoffWait');
+  metrics.activeWork=phases.reduce((sum,k)=>sum+metrics[k],0);
+  metrics.measuredWorkPlusWait=metrics.activeWork+metrics.cutoffWait;
+  return {metrics,wireBytes:fixtures[0].bytes.length,ticketBytes:Buffer.byteLength(JSON.stringify(prepared[0].ticket)),openingBytes:Buffer.byteLength(JSON.stringify(openings[0].release))};
+ }finally{for(const r of resources.reverse())r.close();rmSync(dir,{recursive:true,force:true});}
+}
+const groups=[];
+for(const [orders,iterations] of [[1,12],[4,6]]){
+ console.log('Benchmarking '+orders+' order(s) per batch; one warm-up, '+iterations+' measured samples.');
+ await runBatch(orders);const rows=[];for(let i=0;i<iterations;i++)rows.push(await runBatch(orders));
+ const metrics=Object.fromEntries(Object.keys(rows[0].metrics).map(k=>[k,summarizeTimings(rows.map(r=>r.metrics[k]))]));
+ groups.push({ordersPerBatch:orders,iterations,metrics,wireBytes:rows[0].wireBytes,ticketJsonBytes:rows.map(r=>r.ticketBytes),openingJsonBytes:rows.map(r=>r.openingBytes)});
+}
+console.log(JSON.stringify({state:'local-crypto-benchmark-complete',node:process.version,platform:platform(),arch:arch(),cpu:cpus()[0]?.model??'unknown',keyGenerationMs:Math.round(keyGenerationMs*1000)/1000,cutoffMs:1000,storage:'local-file-sqlite',groups,networkRequests:0,submittedTransactions:0,realFunds:false,mevProtectionDemonstrated:false},null,2));
