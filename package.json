@@ -17,11 +17,12 @@
     "./execution": "./src/execution.js",
     "./witness": "./src/witness.js",
     "./settlement": "./src/settlement.js",
-    "./lookup": "./src/lookup.js"
+    "./lookup": "./src/lookup.js",
+    "./raydium": "./src/raydium.js"
   },
   "scripts": {
     "test": "node --test",
-    "check": "node --check src/guard.js && node --check src/relay.js && node --check src/seal.js && node --check src/index.js && node --check src/ticket.js && node --check src/journal.js && node --check src/execution.js && node --check src/witness.js && node --check src/settlement.js && node --check src/lookup.js"
+    "check": "node --check src/guard.js && node --check src/relay.js && node --check src/seal.js && node --check src/index.js && node --check src/ticket.js && node --check src/journal.js && node --check src/execution.js && node --check src/witness.js && node --check src/settlement.js && node --check src/lookup.js && node --check src/raydium.js"
   },
   "license": "Apache-2.0"
 }
