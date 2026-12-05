@@ -23,7 +23,7 @@
   },
   "scripts": {
     "test": "node --test",
-    "check": "node --check src/guard.js && node --check src/relay.js && node --check src/seal.js && node --check src/index.js && node --check src/ticket.js && node --check src/journal.js && node --check src/execution.js && node --check src/witness.js && node --check src/settlement.js && node --check src/lookup.js && node --check src/raydium.js && node --check src/local-rehearsal.js && node --check examples/local-validator.js && node --check src/raydium-evidence.js && node --check src/raydium-fork.js && node --check examples/raydium-fork.js && node --check src/program-ready.js && node --check src/order-challenge.js",
+    "check": "node --check src/guard.js && node --check src/relay.js && node --check src/seal.js && node --check src/index.js && node --check src/ticket.js && node --check src/journal.js && node --check src/execution.js && node --check src/witness.js && node --check src/settlement.js && node --check src/lookup.js && node --check src/raydium.js && node --check src/local-rehearsal.js && node --check examples/local-validator.js && node --check src/raydium-evidence.js && node --check src/raydium-fork.js && node --check examples/raydium-fork.js && node --check src/program-ready.js && node --check src/order-challenge.js && node --check src/state-commitment.js",
     "rehearse:local": "node examples/local-validator.js",
     "rehearse:raydium": "node examples/raydium-fork.js",
     "challenge:local": "node examples/raydium-fork.js --challenge-local-ordering"
