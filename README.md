@@ -6,7 +6,7 @@ Experimental Solana anti-MEV developer toolkit. No custody, frontend, hosted ser
 - Ghost Seal: off-chain ML-KEM-768 + HKDF-SHA256 + AES-256-GCM envelope for private order transport.
 - Ghost Guard: inspect signed legacy/v0 transactions, verify signatures, approved message commitment and Jito read-only protection marker. Initially reject address lookup tables and newer transaction formats.
 - Ghost Relay: explicit opt-in submission to the Jito Block Engine, no ordinary RPC fallback, no automatic retries. Acknowledgement is not settlement.
-- Confidential ordering and atomic settlement are research goals, not implemented guarantees.
+- Ghost Execution: experimental signed encrypted-order tickets, persistent replay-safe admission, signed frozen transcripts and client-controlled one-time KEM opening. Real settlement and independent witness infrastructure are research goals, not implemented guarantees.
 
 **Research software. Not audited. Do not use with real funds until reviewed and verified.** Jito sees plaintext signed transactions; encryption to a recipient does not hide orders from that recipient or prevent malicious ordering. No blanket MEV resistance or quantum-safe Solana signatures are claimed.
 
@@ -47,7 +47,7 @@ The separate `submitProtected` API is disabled unless the caller explicitly opts
 
 ## Verification
 
-Local Node 22.16.0 verification: 9 tests passed, 1 skipped (native ML-KEM unavailable); exact Git blob hashes matched the four source modules and test file. The Node 24 cryptographic round-trip remains unverified. No live relay request or on-chain transaction was made. GitHub Actions reported failure and job logs were unavailable at initial inspection; do not treat CI as passing.
+Local Node 22.16.0 verification: 9 tests passed, 1 skipped (native ML-KEM unavailable); exact Git blob hashes matched the four source modules and test file. Owner-provided Node 24.23.0 terminal output subsequently confirmed 9 passes, 0 failures, 1 expected older-runtime skip, and the native ML-KEM envelope round trip on the original alpha. The new branch adds 7 tests; 6 passed locally on Node 22.16.0 and the combined native ML-DSA/ML-KEM frozen-opening test was skipped. Native Node 24 verification of the new branch is still required. No live relay request or on-chain transaction was made. GitHub Actions reported failure and job logs were unavailable at initial inspection; do not treat CI as passing.
 
 ## Distribution
 
@@ -55,9 +55,13 @@ Apache-2.0 licensed source. The package is marked private to prevent accidental 
 
 ## Next milestones
 
-- Native ML-KEM test and independent test vectors on Node 24.
+- Native Node 24 verification of the new ML-DSA/ML-KEM opening workflow and independent cryptographic test vectors.
 - Cross-check signed transaction parsing against official Solana tooling and implement safe lookup-table resolution.
-- Authenticated order commitment, expiry and replay protection.
+- Review the implemented authenticated order commitment, expiry and persistent per-scope replay protection.
 - Jupiter and memecoin DEX instruction-aware policy validation.
-- Protected ordering and settlement prototype; adversarial comparison with Jito alone.
+- Independent witnessed root anchoring, executable settlement constraints and adversarial comparison with Jito alone.
 - Local and devnet integration evidence, independent security review.
+
+## Ghost Execution research
+
+Read [ORDER_PROTOCOL.md](docs/ORDER_PROTOCOL.md) before trying the local admission/reveal API. The client keeps a fresh one-time KEM private key until a signed batch transcript is verified against an independently observed root. There is no witness network, matching engine or real settlement in this alpha. See [DEPLOYMENT.md](docs/DEPLOYMENT.md) for deployment assumptions and costs.
