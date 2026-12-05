@@ -11,3 +11,53 @@ Experimental Solana anti-MEV developer toolkit. No custody, frontend, hosted ser
 **Research software. Not audited. Do not use with real funds until reviewed and verified.** Jito sees plaintext signed transactions; encryption to a recipient does not hide orders from that recipient or prevent malicious ordering. No blanket MEV resistance or quantum-safe Solana signatures are claimed.
 
 See docs/THREAT_MODEL.md and docs/RESEARCH.md as the implementation develops.
+
+## Quick start
+
+Requires Node.js 24.7 or newer (use a maintained Node 24 release). No external npm dependencies.
+
+```sh
+git clone https://github.com/olskido/Quantum-Ghost.git
+cd Quantum-Ghost
+npm run check
+npm test
+node examples/seal-demo.js
+```
+
+Offline inspection of a serialized signed Solana transaction:
+
+```sh
+node examples/inspect.js transaction.bin
+```
+
+### Local SDK usage
+
+```js
+import {generateSealKeyPair, sealOrder, openOrder} from './src/index.js';
+const {publicKey, privateKey} = generateSealKeyPair();
+const envelope = sealOrder(Buffer.from('example order'), publicKey);
+const plaintext = openOrder(envelope, privateKey);
+```
+
+This encrypts bytes to a recipient. It does not establish fair ordering, authenticate the sender, or prevent the recipient reading the order. Use authenticated recipient keys. Do not transmit real orders using this prototype.
+
+The separate `guard` API accepts a fully signed transaction and requires an independently reviewed message hash, expected fee payer and allowed top-level programs. It verifies signatures and a referenced read-only Jito marker. Never derive the approved hash from an untrusted transaction and treat that as approval. It does not implement economic checks or DEX instruction decoding yet.
+
+The separate `submitProtected` API is disabled unless the caller explicitly opts into mainnet. It uses Jito's bundle-only transaction endpoint. It does not decrypt orders or provide fair ordering. A transport failure is an unknown outcome, not permission to retry.
+
+## Verification
+
+Local Node 22.16.0 verification: 9 tests passed, 1 skipped (native ML-KEM unavailable); exact Git blob hashes matched the four source modules and test file. The Node 24 cryptographic round-trip remains unverified. No live relay request or on-chain transaction was made. GitHub Actions reported failure and job logs were unavailable at initial inspection; do not treat CI as passing.
+
+## Distribution
+
+Apache-2.0 licensed source. The package is marked private to prevent accidental npm publication before review. No package has been published.
+
+## Next milestones
+
+- Native ML-KEM test and independent test vectors on Node 24.
+- Cross-check signed transaction parsing against official Solana tooling and implement safe lookup-table resolution.
+- Authenticated order commitment, expiry and replay protection.
+- Jupiter and memecoin DEX instruction-aware policy validation.
+- Protected ordering and settlement prototype; adversarial comparison with Jito alone.
+- Local and devnet integration evidence, independent security review.
