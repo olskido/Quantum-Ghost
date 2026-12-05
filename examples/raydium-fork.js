@@ -48,11 +48,12 @@ const payer=c.generateKeyPairSync('ed25519'),source=pubkey(c.generateKeyPairSync
 const accounts={...fixture.roles,payer:pubkey(payer.publicKey),source,destination};
 const competitor=interference?c.generateKeyPairSync('ed25519'):null;
 const competingAccounts=interference?{...fixture.roles,payer:pubkey(competitor.publicKey),source:pubkey(c.generateKeyPairSync('ed25519').publicKey),destination:pubkey(c.generateKeyPairSync('ed25519').publicKey)}:null;
+const rollbackPayerFixture=rollback?[{address:accounts.payer,account:{lamports:1000000000,owner:'11111111111111111111111111111111',executable:false,rentEpoch:0,data:['','base64']}}]:[];
 const competingFixtures=interference?[{address:competingAccounts.payer,account:{lamports:1000000000,owner:'11111111111111111111111111111111',executable:false,rentEpoch:0,data:['','base64']}},{address:competingAccounts.source,account:syntheticTokenAccount(USDC,competingAccounts.payer,challenge?CHALLENGE_INPUT:10000000n,{challenge})},{address:competingAccounts.destination,account:syntheticTokenAccount(WSOL,competingAccounts.payer,0n)}]:[];
 const dir=mkdtempSync(join(homedir(),'qg-raydium-fork.'));const binaryPath=join(dir,'cpmm.so');writeFileSync(binaryPath,fixture.binary,{mode:0o600});
-const args=['--log','--ledger',join(dir,'ledger'),'--bind-address','127.0.0.1','--rpc-port',String(port),'--faucet-port','9911','--gossip-port','19099','--dynamic-port-range','19100-19150','--mint',accounts.payer,'--bpf-program',RAYDIUM_CPMM,binaryPath];
+const args=['--log','--ledger',join(dir,'ledger'),'--bind-address','127.0.0.1','--rpc-port',String(port),'--faucet-port','9911','--gossip-port','19099','--dynamic-port-range','19100-19150','--mint',rollback?pubkey(c.generateKeyPairSync('ed25519').publicKey):accounts.payer,'--bpf-program',RAYDIUM_CPMM,binaryPath];
 if(guarded){const guardPath=join(dir,'ghost-state-guard.so');writeFileSync(guardPath,guardBinary,{mode:0o600});args.push('--bpf-program',guardId,guardPath);console.log('Local Ghost State Guard: '+guardId+' SHA256 '+guardSha);}
-for(const row of [...fixture.accounts,...competingFixtures,{address:source,account:syntheticTokenAccount(USDC,accounts.payer,10000000n)},{address:destination,account:syntheticTokenAccount(WSOL,accounts.payer,0n)}]){
+for(const row of [...fixture.accounts,...rollbackPayerFixture,...competingFixtures,{address:source,account:syntheticTokenAccount(USDC,accounts.payer,10000000n)},{address:destination,account:syntheticTokenAccount(WSOL,accounts.payer,0n)}]){
  const path=join(dir,row.address+'.json');writeFileSync(path,JSON.stringify({pubkey:row.address,account:row.account}),{mode:0o600});args.push('--account',row.address,path);
 }
 const fd=openSync(join(dir,'validator.log'),'w',0o600);console.log('Starting dedicated local validator: '+dir);
@@ -128,7 +129,7 @@ rehearsal: try{
   assertLocal(genesis,await call('getGenesisHash'));
   const signature=entry.transaction.signature;
   console.log('Submitting expected stale-state failure ONCE to isolated local validator: '+signature);
-  const ack=await call('sendTransaction',[entry.transactionBase64,{encoding:'base64',skipPreflight:true,maxRetries:0}]);
+  const ack=await call('sendTransaction',[entry.transactionBase64,{encoding:'base64',skipPreflight:true,preflightCommitment:'confirmed',maxRetries:0,minContextSlot:before.slot}]);
   check(ack===signature,'Acknowledgement mismatch; reconcile signature without retry');
   let record;const deadline=Date.now()+90000;
   while(Date.now()<deadline){
