@@ -1,3 +1,6 @@
 export * from './guard.js';
 export * from './relay.js';
 export * from './seal.js';
+export * from './ticket.js';
+export * from './journal.js';
+export * from './execution.js';
