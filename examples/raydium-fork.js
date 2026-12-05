@@ -17,10 +17,13 @@ import {RAYDIUM_CPMM,SPL_TOKEN} from '../src/raydium.js';
 import {waitForRaydiumProbe} from '../src/program-ready.js';
 import {readQuote,compareQuotes,submitLocalOnce} from '../src/order-challenge.js';
 import {classifyReservedQuote} from '../src/quote-status.js';
+import {assertGuardRejection,verifyGuardRollback,assertUnchangedSwapState} from '../src/guard-rollback.js';
 const check=(ok,msg)=>{if(!ok)throw Error(msg);};
-check(process.argv.length===3&&['--execute-local-fork','--challenge-local-ordering','--execute-local-state-guard'].includes(process.argv[2]),'Use --execute-local-fork, --challenge-local-ordering or --execute-local-state-guard');
+check(process.argv.length===3&&['--execute-local-fork','--challenge-local-ordering','--execute-local-state-guard','--verify-local-guard-rollback'].includes(process.argv[2]),'Use --execute-local-fork, --challenge-local-ordering, --execute-local-state-guard or --verify-local-guard-rollback');
 const challenge=process.argv[2]==='--challenge-local-ordering';
-const guarded=process.argv[2]==='--execute-local-state-guard';
+const rollback=process.argv[2]==='--verify-local-guard-rollback';
+const guarded=process.argv[2]==='--execute-local-state-guard'||rollback;
+const interference=challenge||rollback;
 let guardBinary,guardSha,guardId;
 if(guarded){
  check(typeof process.env.QG_GUARD_ELF==='string'&&/^[0-9a-f]{64}$/.test(process.env.QG_GUARD_SHA256??''),'Specify QG_GUARD_ELF and QG_GUARD_SHA256 for the compiled local program');
@@ -43,9 +46,9 @@ console.log('Fetching finalized public Raydium fixture (read-only).');
 const fixture=await fetchPublicFixture();
 const payer=c.generateKeyPairSync('ed25519'),source=pubkey(c.generateKeyPairSync('ed25519').publicKey),destination=pubkey(c.generateKeyPairSync('ed25519').publicKey);
 const accounts={...fixture.roles,payer:pubkey(payer.publicKey),source,destination};
-const competitor=challenge?c.generateKeyPairSync('ed25519'):null;
-const competingAccounts=challenge?{...fixture.roles,payer:pubkey(competitor.publicKey),source:pubkey(c.generateKeyPairSync('ed25519').publicKey),destination:pubkey(c.generateKeyPairSync('ed25519').publicKey)}:null;
-const competingFixtures=challenge?[{address:competingAccounts.payer,account:{lamports:1000000000,owner:'11111111111111111111111111111111',executable:false,rentEpoch:0,data:['','base64']}},{address:competingAccounts.source,account:syntheticTokenAccount(USDC,competingAccounts.payer,CHALLENGE_INPUT,{challenge:true})},{address:competingAccounts.destination,account:syntheticTokenAccount(WSOL,competingAccounts.payer,0n)}]:[];
+const competitor=interference?c.generateKeyPairSync('ed25519'):null;
+const competingAccounts=interference?{...fixture.roles,payer:pubkey(competitor.publicKey),source:pubkey(c.generateKeyPairSync('ed25519').publicKey),destination:pubkey(c.generateKeyPairSync('ed25519').publicKey)}:null;
+const competingFixtures=interference?[{address:competingAccounts.payer,account:{lamports:1000000000,owner:'11111111111111111111111111111111',executable:false,rentEpoch:0,data:['','base64']}},{address:competingAccounts.source,account:syntheticTokenAccount(USDC,competingAccounts.payer,challenge?CHALLENGE_INPUT:10000000n,{challenge})},{address:competingAccounts.destination,account:syntheticTokenAccount(WSOL,competingAccounts.payer,0n)}]:[];
 const dir=mkdtempSync(join(homedir(),'qg-raydium-fork.'));const binaryPath=join(dir,'cpmm.so');writeFileSync(binaryPath,fixture.binary,{mode:0o600});
 const args=['--log','--ledger',join(dir,'ledger'),'--bind-address','127.0.0.1','--rpc-port',String(port),'--faucet-port','9911','--gossip-port','19099','--dynamic-port-range','19100-19150','--mint',accounts.payer,'--bpf-program',RAYDIUM_CPMM,binaryPath];
 if(guarded){const guardPath=join(dir,'ghost-state-guard.so');writeFileSync(guardPath,guardBinary,{mode:0o600});args.push('--bpf-program',guardId,guardPath);console.log('Local Ghost State Guard: '+guardId+' SHA256 '+guardSha);}
@@ -95,6 +98,56 @@ rehearsal: try{
  const settlement=new SettlementJournal(join(dir,'reservations.sqlite'));resources.push(settlement);
  const plan=settlement.reserve({...proof,openings:[{ticket:order.ticket,release}],resolveSender,resolveApproval:(id,t)=>id===senderId&&t===receipt.ticketId?swap.approval:null});
  const entry=plan.entries[0];check(plan.entries.length===1&&entry.transactionBase64===swap.bytes.toString('base64'),'Exact transaction mismatch');
+ if(rollback){
+  // Only the explicit local negative-test mode deliberately submits an expected failure.
+  const assertLocal=(expected,actual)=>{check(!childError&&child.exitCode===null&&child.signalCode===null,'Local validator exited');validateLocalGenesis(expected,actual);};
+  const initial=(await call('simulateTransaction',[entry.transactionBase64,{...simOptions,accounts:{encoding:'base64',addresses:[accounts.destination]}}]))?.value;
+  check(initial?.err===null&&initial.logs?.includes('Program '+guardId+' success'),'Original guarded order did not simulate successfully: '+JSON.stringify(initial));
+  const initialOutput=readQuote(initial,SPL_TOKEN);
+  const next=(await call('getLatestBlockhash',[{commitment:'confirmed'}]))?.value;
+  const independent=buildRaydiumFixtureSwap({payer:competitor,accounts:competingAccounts,blockhash:next?.blockhash});
+  await verifyRaydiumAccounts(independent.policy,{call,expectedGenesisHash:genesis});
+  console.log('Reserved guarded order; finalizing independent synthetic 1 USDC trade.');
+  const competition=await submitLocalOnce({call,swap:independent,expectedGenesis:genesis,verify:verifyRaydiumLedger,assertLocal});
+  const before=await verifyRaydiumAccounts(ordinary.policy,{call,expectedGenesisHash:genesis,minContextSlot:competition.slot,includeStateCommitment:true});
+  check(before.stateRoot!==stateGuard.root&&before.source===snapshot.source&&before.destination===snapshot.destination,'Independent trade did not change only the external pool state');
+  const options={...simOptions,minContextSlot:before.slot};
+  const fresh=(await call('getLatestBlockhash',[{commitment:'confirmed',minContextSlot:before.slot}]))?.value;
+  const control=buildRaydiumFixtureSwap({payer,accounts,blockhash:fresh?.blockhash});
+  const controlResult=(await call('simulateTransaction',[control.bytes.toString('base64'),{...options,accounts:{encoding:'base64',addresses:[accounts.destination]}}]))?.value;
+  const stale=(await call('simulateTransaction',[entry.transactionBase64,options]))?.value;
+  const diagnostics={state:'local-guard-rollback-precheck',guardProgramId:guardId,guardProgramSha256:guardSha,genesis,approvedStateRoot:stateGuard.root,changedStateRoot:before.stateRoot,competingSignature:competition.signature,competingFinalizedSlot:competition.slot,reservedSignature:entry.transaction.signature,planId:plan.planId,initialOutputRaw:initialOutput.toString(),staleError:stale?.err??null,staleLogs:stale?.logs??[],controlError:controlResult?.err??null,controlLogs:controlResult?.logs??[],realFunds:false};
+  writeFileSync(join(dir,'rollback-precheck.json'),JSON.stringify(diagnostics,null,2)+'\n',{mode:0o600});
+  assertGuardRejection(stale,guardId);
+  const controlOutput=readQuote(controlResult,SPL_TOKEN);
+  check(controlOutput>=ordinary.verified.minimumOut,'Ordinary control does not meet the signed minimum');
+  const height=await call('getBlockHeight',[{commitment:'confirmed',minContextSlot:before.slot}]);
+  check(Number.isSafeInteger(height)&&height<=latest.lastValidBlockHeight,'Reserved order expired; no re-signing authorized');
+  const fee=(await call('getFeeForMessage',[swap.msg.toString('base64'),{commitment:'confirmed'}]))?.value;
+  check(Number.isSafeInteger(fee)&&fee>0&&fee<=1000000,'Unexpected local negative-test fee');
+  assertLocal(genesis,await call('getGenesisHash'));
+  const signature=entry.transaction.signature;
+  console.log('Submitting expected stale-state failure ONCE to isolated local validator: '+signature);
+  const ack=await call('sendTransaction',[entry.transactionBase64,{encoding:'base64',skipPreflight:true,maxRetries:0}]);
+  check(ack===signature,'Acknowledgement mismatch; reconcile signature without retry');
+  let record;const deadline=Date.now()+90000;
+  while(Date.now()<deadline){
+   const status=(await call('getSignatureStatuses',[[signature],{searchTransactionHistory:true}]))?.value?.[0];
+   if(status){
+    check(status.err?.InstructionError?.[0]===2&&status.err.InstructionError[1]?.Custom===1,'Unexpected negative-test execution outcome; do not retry');
+    if(status.confirmationStatus==='finalized'){record=await call('getTransaction',[signature,{encoding:'base64',commitment:'finalized',maxSupportedTransactionVersion:0}]);if(record)break;}
+   }
+   await sleep(500);
+  }
+  check(record,'No finalized rejection record; reconcile signature without retry');
+  writeFileSync(join(dir,'rollback-ledger.json'),JSON.stringify(record,null,2)+'\n',{mode:0o600});
+  const failed=verifyGuardRollback(record,{bytes:swap.bytes,programId:guardId,expectedFee:fee,minSlot:competition.slot+1,accountCount:swap.verified.transaction.resolvedAccounts.length});
+  const after=await verifyRaydiumAccounts(ordinary.policy,{call,expectedGenesisHash:genesis,minContextSlot:failed.slot,includeStateCommitment:true});
+  const unchanged=assertUnchangedSwapState(before,after,failed.slot);
+  const output={...diagnostics,state:'local-guard-rollback-verified',validatorVersion:version?.['solana-core'],sourceSnapshotSlot:fixture.snapshotSlot,programSha256:fixture.programSha256,guardedTransactionBytes:swap.bytes.length,ordinaryControlSimulationPassed:true,ordinaryControlOutputRaw:controlOutput.toString(),staleGuardRejectionCode:1,staleSubmitted:true,staleFinalized:true,signature,...failed,...unchanged,externalOrderingPrevented:false,mevProtectionDemonstrated:false};
+  writeFileSync(join(dir,'evidence.json'),JSON.stringify(output,null,2)+'\n',{mode:0o600});console.log(JSON.stringify(output,null,2));
+  break rehearsal;
+ }
  if(challenge){
   console.log('Reserved Ghost order; testing independent local pool-state change.');
   const latestCompeting=(await call('getLatestBlockhash',[{commitment:'finalized'}]))?.value;
