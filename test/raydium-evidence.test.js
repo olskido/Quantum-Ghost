@@ -22,7 +22,7 @@ const roles=['pool','ammConfig','observation','source','destination','inputVault
 function snapshot(policy){
  const a=policy.accounts;
  const account=(owner,b)=>({owner,executable:false,data:[b.toString('base64'),'base64']});
- const anchor=(name,len)=>{const b=Buffer.alloc(len);c.createHash('sha256').update('account:'+name).digest().copy(b,0,8);return b;};
+ const anchor=(name,len)=>{const b=Buffer.alloc(len);c.createHash('sha256').update('account:'+name).digest().copy(b,0,0,8);return b;};
  const set=(b,o,k)=>decodeAddress(k).copy(b,o);
  const pool=anchor('PoolState',637);
  for(const [o,k] of [[8,a.ammConfig],[72,a.inputVault],[104,a.outputVault],[168,a.inputMint],[200,a.outputMint],[232,SPL_TOKEN],[264,SPL_TOKEN],[296,a.observation]])set(pool,o,k);
