@@ -8,6 +8,7 @@ export const USDC='EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
 export const WSOL='So11111111111111111111111111111111111111112';
 export const MARKER='jitodontfront111111111111111111111111111111';
 export const INPUT=1000000n, MIN_OUTPUT=100000n;
+export const CHALLENGE_INPUT=1000000000n;
 const LOADER='BPFLoaderUpgradeab1e11111111111111111111111';
 const MAINNET='https://api.mainnet-beta.solana.com';
 const check=(ok,msg)=>{if(!ok)throw Error(msg);};
@@ -27,14 +28,15 @@ export function poolRoles(account){
  check(addr(b,232)===SPL_TOKEN&&addr(b,264)===SPL_TOKEN&&b[328]===253&&(b[329]&4)===0,'Unsupported pool state');
  return {pool:DEMO_POOL,ammConfig:addr(b,8),observation:addr(b,296),inputMint:USDC,outputMint:WSOL,inputVault:addr(b,forward?72:104),outputVault:addr(b,forward?104:72),authority:CPMM_AUTHORITY,inputTokenProgram:SPL_TOKEN,outputTokenProgram:SPL_TOKEN};
 }
-export function syntheticTokenAccount(mint,owner,amount){
- check(typeof amount==='bigint'&&amount>=0n&&amount<=10000000n&&[USDC,WSOL].includes(mint),'Invalid synthetic fixture amount');
+export function syntheticTokenAccount(mint,owner,amount,{challenge=false}={}){
+ check(typeof amount==='bigint'&&amount>=0n&&amount<=(challenge===true&&mint===USDC?CHALLENGE_INPUT:10000000n)&&[USDC,WSOL].includes(mint),'Invalid synthetic fixture amount');
  const b=Buffer.alloc(165);decodeAddress(mint).copy(b);decodeAddress(owner).copy(b,32);b.writeBigUInt64LE(amount,64);b[108]=1;
  const rent=3000000;
  if(mint===WSOL){b.writeUInt32LE(1,109);b.writeBigUInt64LE(BigInt(rent),113);}
  return {lamports:rent+(mint===WSOL?Number(amount):0),owner:SPL_TOKEN,executable:false,rentEpoch:0,data:[b.toString('base64'),'base64']};
 }
-export function buildRaydiumFixtureSwap({payer,accounts,blockhash,minimumOut=MIN_OUTPUT}){
+export function buildRaydiumFixtureSwap({payer,accounts,blockhash,minimumOut=MIN_OUTPUT,challenge=false}){
+ const amount=challenge===true?CHALLENGE_INPUT:INPUT;
  check(accounts.payer===pubkey(payer.publicKey)&&accounts.pool===DEMO_POOL&&accounts.inputMint===USDC&&accounts.outputMint===WSOL&&accounts.authority===CPMM_AUTHORITY,'Fixture scope mismatch');
  const writable=['payer','pool','source','destination','inputVault','outputVault','observation'];
  const readonly=['authority','ammConfig','inputMint','outputMint'];
@@ -43,12 +45,12 @@ export function buildRaydiumFixtureSwap({payer,accounts,blockhash,minimumOut=MIN
  const ix=(program,addresses,data)=>{const indexes=addresses.map(a=>keys.indexOf(a));check(indexes.every(i=>i>=0),'Missing account');return Buffer.concat([Buffer.from([keys.indexOf(program),indexes.length,...indexes,data.length]),data]);};
  const limit=Buffer.alloc(5);limit[0]=2;limit.writeUInt32LE(200000,1);
  const price=Buffer.alloc(9);price[0]=3;
- const swap=Buffer.alloc(24);disc('global:swap_base_input').copy(swap);swap.writeBigUInt64LE(INPUT,8);swap.writeBigUInt64LE(minimumOut,16);
+ const swap=Buffer.alloc(24);disc('global:swap_base_input').copy(swap);swap.writeBigUInt64LE(amount,8);swap.writeBigUInt64LE(minimumOut,16);
  const roles=['payer','authority','ammConfig','pool','source','destination','inputVault','outputVault','inputTokenProgram','outputTokenProgram','inputMint','outputMint','observation'];
  const msg=Buffer.concat([Buffer.from([1,0,8,15]),...keys.map(decodeAddress),decodeAddress(blockhash),Buffer.from([3]),ix(COMPUTE_BUDGET,[MARKER],limit),ix(COMPUTE_BUDGET,[],price),ix(RAYDIUM_CPMM,roles.map(r=>accounts[r]),swap)]);
  const bytes=Buffer.concat([Buffer.from([1]),c.sign(null,msg,payer.privateKey),msg]);
  const approval={approvedMessageHash:sha(msg),expectedFeePayer:accounts.payer,allowedPrograms:[COMPUTE_BUDGET,RAYDIUM_CPMM]};
- const policy={accounts,amountIn:INPUT,minimumOutput:MIN_OUTPUT,maxComputeUnits:200000,maxPriorityFeeLamports:0n};
+ const policy={accounts,amountIn:amount,minimumOutput:MIN_OUTPUT,maxComputeUnits:200000,maxPriorityFeeLamports:0n};
  const verified=guardRaydiumSwap(bytes,approval,policy);
  return {bytes,msg,approval,policy,verified};
 }
