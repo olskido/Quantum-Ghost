@@ -1,5 +1,7 @@
 # Threat model
 
+> **v0.16 research update:** See [REVIEW_REMEDIATION.md](REVIEW_REMEDIATION.md) and the current [README](../README.md). Historical milestones below retain their original version context. Signed tickets now require v2 plaintext commitment and salt at reveal; v1 rejected. Mainnet relay disabled; no production release.
+
 Status: experimental, unaudited. No mainnet transaction or deployment has been performed.
 
 ## What is protected
@@ -7,7 +9,11 @@ Seal provides recipient-targeted authenticated encryption of bytes, not proof of
 
 Guard verifies signatures, an independently approved exact message hash, expected fee payer, top-level program allowlist, supported wire format and a referenced static read-only Jito marker. It does NOT interpret swaps, amounts, token mints, CPI behavior, fees, tips, slippage, durable nonces or blockhash validity. Integrators must validate these independently before authorizing a message; computing approval from untrusted bytes is not a valid review. v0.5 permits v0 address lookup tables only with independently approved resolved-address hashes from a trusted finalized snapshot. The lookup snapshot is not a cryptographic state proof. Legacy/v0 transactions only, conservative 1232-byte cap. The separate Raydium policy module validates a narrow exact-input instruction profile against pinned account addresses and amounts; it does not establish on-chain account ownership, CPI behavior, or execution. See DEX_COMPATIBILITY.md.
 
-Relay submits plaintext signed bytes over HTTPS to Jito's bundle-only endpoint after explicit opt-in. Jito can see and reorder information outside the protection scope. The documented marker applies to Jito bundle rules, not global validator ordering. No automatic fallback or retries. Response acknowledgement is not confirmation. Reconcile by signature through a trusted RPC before resubmission. No fees, tips or signing are added by this SDK. Simulate via a trusted private RPC only if accepting the disclosure risk; Jito skips preflight.
+Relay is disabled in v0.16, including explicit mainnet opt-in. The historical endpoint constant is not a verified landing path. The strict guarded instruction sequence has no tip instruction, and no production landing strategy is established.
+
+Signed ticket v2 binds a salted plaintext commitment to the exact ciphertext and scope. Both reveal APIs reject decrypted plaintext inconsistent with that signed commitment. Raw Seal alone remains non-key-committing. A malicious sender can still withhold an opening or submit an invalid commitment, aborting the entire batch.
+
+Strict state pinning means swaps against the same unchanged pre-state conflict after one state-changing swap succeeds. At most one guarded order per pool per experimental batch is recommended and not enforced by generic reservation. Lamport dust can invalidate a root and failed transactions can charge fees. Finalized-state observation windows do not measure finality lag or full admission-to-landing acceptance.
 
 ## Research gates
 1. Authenticated order schema with expiry, nonce, route constraints and replay-safe state.
