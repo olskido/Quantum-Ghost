@@ -81,3 +81,7 @@ See [DEX_COMPATIBILITY.md](docs/DEX_COMPATIBILITY.md). Adds v0 lookup-table acco
 ## v0.6 local-validator rehearsal
 
 Owner-provided v0.5 output: 31 passes, 0 failures, 1 expected skip. Added an opt-in single-transfer local-validator integration script using fresh test wallets, actual witnessed opening, exact approved bytes and finalized ledger verification. Four new offline tests passed on Node 22.16.0; native and actual validator execution remain pending. See [LOCAL_REHEARSAL.md](docs/LOCAL_REHEARSAL.md). This is not a DEX swap or demonstrated MEV protection. No mainnet funds moved.
+
+## v0.7 Raydium evidence verification
+
+See [RAYDIUM_EVIDENCE.md](docs/RAYDIUM_EVIDENCE.md). Read-only RPC account-state verification and finalized swap token balance evidence checks are implemented. Four new mocked RPC tests passed on Node 22.16.0; full Node 24 regression and actual local validator/DEX execution remain pending. No real-money operation or demonstrated MEV protection.
