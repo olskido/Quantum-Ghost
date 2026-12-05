@@ -4,7 +4,8 @@ import * as c from 'node:crypto';
 import {mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {createTicket,keyFingerprint} from '../src/ticket.js';
+import {createTicket,keyFingerprint,plaintextCommitment} from '../src/ticket.js';
+import {generateSealKeyPair,sealOrder} from '../src/seal.js';
 import {GhostJournal} from '../src/journal.js';
 import {GhostWitness,witnessAudience,verifyWitnessQuorum,prepareWitnessedGhostOrder,openWitnessedOrder} from '../src/witness.js';
 
@@ -59,4 +60,19 @@ test('native ML-KEM opening requires ML-DSA witness quorum',{skip:typeof c.encap
  const release=order.releaseOpening(proof);
  assert.deepEqual(openWitnessedOrder(order.ticket,f.sender.publicKey,release,proof),payload);
  assert.throws(()=>openWitnessedOrder(order.ticket,f.sender.publicKey,{...release,salt:'00'.repeat(32)},proof),/Plaintext commitment mismatch/);
+});
+
+test('F-1: valid encrypted opening with different signed plaintext commitment is rejected after a real ML-DSA quorum',{skip:typeof c.encapsulate!=='function'},t=>{
+ const f=fixture(t,'ml-dsa-65'),j=f.journal(),{publicKey,privateKey}=generateSealKeyPair();
+ const salt=c.randomBytes(32),actual=Buffer.from('different plaintext'),committed=Buffer.from('committed plaintext');
+ const ticket=createTicket(sealOrder(actual,publicKey),f.sender.privateKey,{scope:f.scope,issuedAt:1000000,expiresAt:1005000,plaintextCommitment:plaintextCommitment(committed,salt)});
+ const receipt=j.admit(ticket);f.freeze();j.freeze();
+ const transcript=j.transcript(),votes=[0,1,2].map(i=>f.witness(i).vote(f.scope,transcript));
+ const proof={...f.proof(transcript),receipt,votes};
+ const der=privateKey.export({type:'pkcs8',format:'der'});
+ try{
+  const release={ticketId:receipt.ticketId,root:transcript.batch.root,opening:der.toString('base64'),salt:salt.toString('hex')};
+  assert.equal(verifyWitnessQuorum(proof).witnessCount,3);
+  assert.throws(()=>openWitnessedOrder(ticket,f.sender.publicKey,release,proof),/Plaintext commitment mismatch/);
+ }finally{der.fill(0);}
 });
