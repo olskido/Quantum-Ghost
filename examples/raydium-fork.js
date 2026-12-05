@@ -32,7 +32,7 @@ const fixture=await fetchPublicFixture();
 const payer=c.generateKeyPairSync('ed25519'),source=pubkey(c.generateKeyPairSync('ed25519').publicKey),destination=pubkey(c.generateKeyPairSync('ed25519').publicKey);
 const accounts={...fixture.roles,payer:pubkey(payer.publicKey),source,destination};
 const dir=mkdtempSync(join(homedir(),'qg-raydium-fork.'));const binaryPath=join(dir,'cpmm.so');writeFileSync(binaryPath,fixture.binary,{mode:0o600});
-const args=['--ledger',join(dir,'ledger'),'--bind-address','127.0.0.1','--rpc-port',String(port),'--faucet-port','9911','--gossip-port','19099','--dynamic-port-range','19100-19150','--mint',accounts.payer,'--bpf-program',RAYDIUM_CPMM,binaryPath];
+const args=['--log','--ledger',join(dir,'ledger'),'--bind-address','127.0.0.1','--rpc-port',String(port),'--faucet-port','9911','--gossip-port','19099','--dynamic-port-range','19100-19150','--mint',accounts.payer,'--bpf-program',RAYDIUM_CPMM,binaryPath];
 for(const row of [...fixture.accounts,{address:source,account:syntheticTokenAccount(USDC,accounts.payer,10000000n)},{address:destination,account:syntheticTokenAccount(WSOL,accounts.payer,0n)}]){
  const path=join(dir,row.address+'.json');writeFileSync(path,JSON.stringify({pubkey:row.address,account:row.account}),{mode:0o600});args.push('--account',row.address,path);
 }
