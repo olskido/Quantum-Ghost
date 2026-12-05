@@ -1,0 +1,36 @@
+{
+  "source": "Owner-provided terminal output, not independently queried by assistant",
+  "sourceCommit": "1e93f64de31c341b99dbe3cd45cf06f2b6215cf0",
+  "sdkVersion": "0.8.0-alpha.0",
+  "nodeVersion": "24.23.0",
+  "tests": {
+    "total": 48,
+    "passed": 47,
+    "failed": 0,
+    "expectedSkipped": 1,
+    "durationMs": 4642.709134
+  },
+  "readiness": {
+    "finalizedBank": 9,
+    "checks": 23
+  },
+  "rehearsal": {
+    "state": "local-raydium-swap-finalized",
+    "genesis": "6GCA6bebBwXezmqsfr4QSGpVvmEjfio3SyAhqDNsCMjE",
+    "validatorVersion": "4.4.1",
+    "sourceSnapshotSlot": 477904091,
+    "sourceProgramDeploymentSlot": "463522946",
+    "programSha256": "c383e1c5b1f578f3d1bf42f12360fca67225b9adda0f3b6c293ad0d6b966818d",
+    "pool": "7JuwJuNU88gurFnyWeiyGKbFmExMWcmRZntn9imEzdny",
+    "signature": "517WTfpJQVYGEH1NravMEx8Np9VhoERpHEFiorcpyhP3DKeqkDsoXNX579i3Sccqh98eZg2nKb7BY9sGeVe3HyuS",
+    "planId": "860903d5475d80b51439e0e476b65ece203041fa58c8ef563791fbbc902fbd1f",
+    "slippageRejectionCode": 6005,
+    "simulationUnits": 24738,
+    "slot": 51,
+    "inputRaw": "1000000",
+    "outputRaw": "17209543",
+    "feeLamports": 5000,
+    "realFunds": false,
+    "mevProtectionDemonstrated": false
+  }
+}
