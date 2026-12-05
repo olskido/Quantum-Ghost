@@ -77,3 +77,7 @@ See [SETTLEMENT.md](docs/SETTLEMENT.md). This local-only prototype validates exa
 ## v0.5 DEX compatibility
 
 See [DEX_COMPATIBILITY.md](docs/DEX_COMPATIBILITY.md). Adds v0 lookup-table account resolution, full instruction inspection, and strict offline Raydium CPMM exact-input policy checks. Six new tests passed on Node 22.16.0; no live RPC, validator or swap verification has occurred. Full Node 24 verification is pending. No real settlement or public package release.
+
+## v0.6 local-validator rehearsal
+
+Owner-provided v0.5 output: 31 passes, 0 failures, 1 expected skip. Added an opt-in single-transfer local-validator integration script using fresh test wallets, actual witnessed opening, exact approved bytes and finalized ledger verification. Four new offline tests passed on Node 22.16.0; native and actual validator execution remain pending. See [LOCAL_REHEARSAL.md](docs/LOCAL_REHEARSAL.md). This is not a DEX swap or demonstrated MEV protection. No mainnet funds moved.
