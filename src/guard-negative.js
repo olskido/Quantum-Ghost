@@ -39,7 +39,7 @@ export function buildGuardNegativeProbes({msg,bytes,payer}){
 export function verifyNegativeGuardProbe(result,programId,{wrongRoot=false}={}){
  const error=result?.err?.InstructionError,logs=result?.logs;
  check(Array.isArray(error)&&error.length===2&&error[0]===2&&error[1]!==null&&Array.isArray(logs)&&logs.every(x=>typeof x==='string'),'Expected instruction-2 rejection');
- check(logs.includes('Program '+programId+' invoke [1]')&&logs.some(x=>x.startsWith('Program '+programId+' failed:'))&&!logs.some(x=>x.startsWith('Program CPMMoo8L3F4NbTegBCKVNunggL7H1ZpdTHKxQB1C invoke')),'Expected guard rejection before Raydium');
+ check(logs.includes('Program '+programId+' invoke [1]')&&logs.some(x=>x.startsWith('Program '+programId+' failed:'))&&!logs.some(x=>x.startsWith('Program CPMMoo8L3F4NbTegBCKVNunggL7H1ZpdTHKxQB5qKP1C invoke')),'Expected guard rejection before Raydium');
  if(wrongRoot)check(error[1]?.Custom===1,'Wrong root must return stale-state code 1');
  else check(error[1]==='InvalidInstructionData'||error[1]==='InvalidAccountData'||error[1]==='UnsupportedSysvar','Unexpected malformed-instruction rejection');
  return true;
