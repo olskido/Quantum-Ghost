@@ -1,6 +1,6 @@
 # Local-validator integration rehearsal
 
-Status: implemented; offline checks passed; actual validator run pending. This is an end-to-end **single SOL transfer on an isolated local validator**, not a DEX swap, Jito execution or proof of MEV resistance.
+Status: owner-reported local validator execution passed at v0.7; evidence is recorded in [local-transfer-v0.7.json](../evidence/local-transfer-v0.7.json). This is an end-to-end **single SOL transfer on an isolated local validator**, not a DEX swap, Jito execution or proof of MEV resistance.
 
 ## Run
 
@@ -30,7 +30,7 @@ On success, output includes state local-validator-finalized, genesis, signature,
 
 - Owner terminal output v0.5 at ea249363: 31 passes, 0 failures, 1 expected skip, 2.43s.
 - v0.6: 4 new offline tests passed on Node 22.16.0. Local order/witness/settlement/lookup/Raydium/rehearsal subset: 22 passed, 0 failed, 4 native skips. The two changed rehearsal source/test Git blobs were compared exactly against the tested local copies.
-- Full native Node 24 v0.6 test and actual local-validator execution remain pending. No validator or Rust/SBF toolchain is installed in the assistant's container. No live swap or mainnet submission has occurred.
+- Owner-provided v0.7 terminal output at b2b2d57 confirms Node 24.23.0: 39 passes, zero failures, one expected skip. The local Agave 2.3.0 validator finalized the 10,000,000-lamport transfer at slot 111, with a fee of 5,000 test lamports. The assistant did not independently query that local ledger. No live swap or mainnet submission has occurred. The next execution gate is [RAYDIUM_REHEARSAL.md](RAYDIUM_REHEARSAL.md).
 
 ## References
 
