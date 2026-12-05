@@ -1,5 +1,5 @@
 import * as c from 'node:crypto';
-const hex64=/^[a-f0-9]{64}$/;
+const hex64=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
 const domain='QG/TICKET/1';
 export const digest=bytes=>c.createHash('sha256').update(bytes).digest('hex');
 export const canonical=values=>Buffer.from(JSON.stringify(values),'utf8');
@@ -23,13 +23,13 @@ const exact=(obj,keys)=>{
 };
 export function envelopeDigest(e){
   exact(e,['suite','kid','kem','iv','ciphertext','tag']);
-  if(e.suite!=='QG1/ML-KEM-768/HKDF-SHA256/AES-256-GCM'||!hex64.test(e.kid))throw Error('Unsupported envelope');
+  if(e.suite!=='QG1/ML-KEM-768/HKDF-SHA256/AES-256-GCM'||!hex64(e.kid))throw Error('Unsupported envelope');
   decode(e.kem,1088);decode(e.iv,12);decode(e.ciphertext,1,16384);decode(e.tag,16);
   return digest(canonical([e.suite,e.kid,e.kem,e.iv,e.ciphertext,e.tag]));
 }
 function validateHeader(h){
   exact(h,['version','network','audience','epoch','sender','algorithm','nonce','issuedAt','expiresAt','envelopeHash']);
-  if(h.version!==1||!['localnet','devnet','mainnet-beta'].includes(h.network)||!hex64.test(h.audience)||!hex64.test(h.sender)||!hex64.test(h.nonce)||!hex64.test(h.envelopeHash)||!['ed25519','ml-dsa-65'].includes(h.algorithm)||typeof h.epoch!=='string'||!/^[a-zA-Z0-9_-]{1,64}$/.test(h.epoch))throw Error('Invalid ticket header');
+  if(h.version!==1||!['localnet','devnet','mainnet-beta'].includes(h.network)||!hex64(h.audience)||!hex64(h.sender)||!hex64(h.nonce)||!hex64(h.envelopeHash)||!['ed25519','ml-dsa-65'].includes(h.algorithm)||typeof h.epoch!=='string'||!/^[a-zA-Z0-9_-]{1,64}$/.test(h.epoch))throw Error('Invalid ticket header');
   if(!Number.isSafeInteger(h.issuedAt)||h.issuedAt<0||!Number.isSafeInteger(h.expiresAt)||h.expiresAt<=h.issuedAt||h.expiresAt-h.issuedAt>120000)throw Error('Invalid ticket lifetime');
 }
 export function ticketBytes(h){
@@ -46,7 +46,7 @@ export function verifyTicket(ticket,publicKey,{network,audience,epoch,now=Date.n
   exact(ticket,['header','signature','envelope']);
   const h=ticket.header,bytes=ticketBytes(h);
   if(signingType(publicKey,'public')!==h.algorithm||keyFingerprint(publicKey)!==h.sender)throw Error('Sender key mismatch');
-  if(h.network!==network||h.audience!==audience||h.epoch!==epoch||ticket.envelope.kid!==audience)throw Error('Ticket scope mismatch');
+  if(h.network!==network||h.audience!==audience||h.epoch!==epoch||ticket.envelope?.kid!==audience)throw Error('Ticket scope mismatch');
   if(h.envelopeHash!==envelopeDigest(ticket.envelope))throw Error('Envelope commitment mismatch');
   if(!Number.isSafeInteger(now)||now<0||h.issuedAt>now+2000||(!allowExpired&&h.expiresAt<=now))throw Error('Ticket not current');
   const sig=decode(ticket.signature,h.algorithm==='ed25519'?64:3309);
