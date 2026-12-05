@@ -2,6 +2,7 @@ import {DatabaseSync} from 'node:sqlite';
 import * as c from 'node:crypto';
 import {canonical,digest,keyFingerprint,scopeFingerprint} from './ticket.js';
 import {verifyBatch} from './journal.js';
+import {prepareGhostOrder,openReleasedOrder} from './execution.js';
 const hex=x=>typeof x==='string'&&/^[0-9a-f]{64}$/.test(x);
 const supported=k=>k&&['ed25519','ml-dsa-65'].includes(k.asymmetricKeyType);
 function policy(keys){
@@ -69,4 +70,22 @@ export class GhostWitness{
   }catch(e){this.#db.exec('ROLLBACK');throw e;}
  }
  close(){this.#db.close();}
+}
+
+/** High-level research API: pinned scope and witness policy, no caller-supplied root shortcut. */
+export function prepareWitnessedGhostOrder(payload,senderPrivateKey,{scope,witnessPublicKeys,...timing}={}){
+ const pinned=Object.freeze({...scope}),keys=Object.freeze([...witnessPublicKeys]);
+ if(pinned.audience!==witnessAudience(keys)||keys.some(k=>keyFingerprint(k)===pinned.authority))throw Error('Invalid pinned witness policy');
+ const prepared=prepareGhostOrder(payload,senderPrivateKey,{scope:pinned,...timing});
+ return Object.freeze({
+  ticket:prepared.ticket,
+  releaseOpening(proof){
+   const result=verifyWitnessQuorum({...proof,scope:pinned,witnessPublicKeys:keys});
+   return prepared.releaseOpening({...proof,scope:pinned,observedRoot:result.root});
+  }
+ });
+}
+export function openWitnessedOrder(ticket,senderPublicKey,release,proof){
+ const result=verifyWitnessQuorum(proof);
+ return openReleasedOrder(ticket,senderPublicKey,release,{...proof,observedRoot:result.root});
 }
