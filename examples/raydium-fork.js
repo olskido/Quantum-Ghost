@@ -97,12 +97,12 @@ rehearsal: try{
   const height=await call('getBlockHeight',[{commitment:'confirmed',minContextSlot:competingEvidence.slot}]);
   check(Number.isSafeInteger(height),'Invalid current block height');
   const post=(await call('simulateTransaction',[entry.transactionBase64,{...simOptions,minContextSlot:competingEvidence.slot,accounts:{encoding:'base64',addresses:[accounts.destination]}}]))?.value;
-  const status=classifyReservedQuote(post);
+  const status=height>latest.lastValidBlockHeight?'expired-blockhash':classifyReservedQuote(post);
   const diagnostic={state:'local-ordering-challenge-'+status,genesis,validatorVersion:version?.['solana-core'],baselineOutputRaw:baseline.toString(),competingInputRaw:competingEvidence.input.toString(),competingSignature:competingEvidence.signature,competingFinalizedSlot:competingEvidence.slot,strictQuoteRejectionCode:6005,reservedSignature:entry.transaction.signature,planId:plan.planId,currentBlockHeight:height,lastValidBlockHeight:latest.lastValidBlockHeight,simulationError:post?.err??null,simulationLogs:post?.logs??[],reservedSubmitted:false,externalOrderingPrevented:false,mevProtectionDemonstrated:false,realFunds:false};
   writeFileSync(join(dir,'reserved-quote.json'),JSON.stringify(diagnostic,null,2)+'\n',{mode:0o600});
-  if(status!=='success'||height>latest.lastValidBlockHeight){
+  if(status!=='success'){
    console.log(JSON.stringify(diagnostic,null,2));
-   if(status==='minimum-output-rejected'&&height<=latest.lastValidBlockHeight){
+   if(status==='minimum-output-rejected'){
     console.log('Original signed minimum-output bound rejected the changed pool; reserved swap not submitted.');
     break rehearsal;
    }
