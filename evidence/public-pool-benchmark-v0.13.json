@@ -1,0 +1,217 @@
+{
+  "source": "Owner-provided terminal output, not independently queried by assistant",
+  "sourceCommit": "2cd1384d5c961b2535d2f2af9458417ae722f720",
+  "sdkVersion": "0.13.0-alpha.0",
+  "tests": {
+    "total": 67,
+    "passed": 66,
+    "failed": 0,
+    "expectedSkipped": 1,
+    "durationMs": 3071.245054
+  },
+  "cryptoBenchmark": {
+    "state": "incomplete",
+    "error": "Admission closed",
+    "stage": "four-order benchmark group",
+    "reportedTimings": null
+  },
+  "poolBenchmark": {
+    "state": "public-pool-benchmark-complete",
+    "pool": "7JuwJuNU88gurFnyWeiyGKbFmExMWcmRZntn9imEzdny",
+    "genesis": "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d",
+    "commitment": "finalized",
+    "targetSamples": 24,
+    "minDelayBetweenRequestsMs": 2000,
+    "horizonsMs": [
+      2000,
+      4000,
+      8000
+    ],
+    "summary": {
+      "samples": 24,
+      "distinctFinalizedSlots": 24,
+      "rootChangesObserved": 0,
+      "elapsedMs": 52272.017,
+      "windows": [
+        {
+          "horizonMs": 2000,
+          "eligible": 23,
+          "allObservedEqual": 23,
+          "observedSurvivalPct": 100
+        },
+        {
+          "horizonMs": 4000,
+          "eligible": 22,
+          "allObservedEqual": 22,
+          "observedSurvivalPct": 100
+        },
+        {
+          "horizonMs": 8000,
+          "eligible": 20,
+          "allObservedEqual": 20,
+          "observedSurvivalPct": 100
+        }
+      ]
+    },
+    "rpcTiming": {
+      "count": 24,
+      "minMs": 184.842,
+      "p50Ms": 250.977,
+      "p95Ms": 426.725,
+      "maxMs": 429.541,
+      "meanMs": 276.682
+    },
+    "samples": [
+      {
+        "slot": 477929003,
+        "root": "146ddafe9c796410d0d90705f99d6cb9ef400f02b49c8eb0c48501ec0a07b3e1",
+        "elapsedMs": 411.06936099999984,
+        "rpcMs": 409.043005
+      },
+      {
+        "slot": 477929013,
+        "root": "146ddafe9c796410d0d90705f99d6cb9ef400f02b49c8eb0c48501ec0a07b3e1",
+        "elapsedMs": 2842.2527470000005,
+        "rpcMs": 426.72525399999995
+      },
+      {
+        "slot": 477929026,
+        "root": "146ddafe9c796410d0d90705f99d6cb9ef400f02b49c8eb0c48501ec0a07b3e1",
+        "elapsedMs": 5186.560315,
+        "rpcMs": 342.19203599999946
+      },
+      {
+        "slot": 477929037,
+        "root": "146ddafe9c796410d0d90705f99d6cb9ef400f02b49c8eb0c48501ec0a07b3e1",
+        "elapsedMs": 7415.535162000001,
+        "rpcMs": 227.62753600000178
+      },
+      {
+        "slot": 477929048,
+        "root": "146ddafe9c796410d0d90705f99d6cb9ef400f02b49c8eb0c48501ec0a07b3e1",
+        "elapsedMs": 9749.878349999999,
+        "rpcMs": 332.030619000001
+      },
+      {
+        "slot": 477929060,
+        "root": "146ddafe9c796410d0d90705f99d6cb9ef400f02b49c8eb0c48501ec0a07b3e1",
+        "elapsedMs": 11974.688968999999,
+        "rpcMs": 223.91408899999988
+      },
+      {
+        "slot": 477929070,
+        "root": "146ddafe9c796410d0d90705f99d6cb9ef400f02b49c8eb0c48501ec0a07b3e1",
+        "elapsedMs": 14205.435388999998,
+        "rpcMs": 228.91007199999876
+      },
+      {
+        "slot": 477929081,
+        "root": "146ddafe9c796410d0d90705f99d6cb9ef400f02b49c8eb0c48501ec0a07b3e1",
+        "elapsedMs": 16489.41876,
+        "rpcMs": 282.95386900000085
+      },
+      {
+        "slot": 477929091,
+        "root": "146ddafe9c796410d0d90705f99d6cb9ef400f02b49c8eb0c48501ec0a07b3e1",
+        "elapsedMs": 18778.615986,
+        "rpcMs": 288.13077599999815
+      },
+      {
+        "slot": 477929102,
+        "root": "146ddafe9c796410d0d90705f99d6cb9ef400f02b49c8eb0c48501ec0a07b3e1",
+        "elapsedMs": 21015.338781000002,
+        "rpcMs": 233.8422129999999
+      },
+      {
+        "slot": 477929113,
+        "root": "146ddafe9c796410d0d90705f99d6cb9ef400f02b49c8eb0c48501ec0a07b3e1",
+        "elapsedMs": 23266.885802,
+        "rpcMs": 250.97743000000264
+      },
+      {
+        "slot": 477929124,
+        "root": "146ddafe9c796410d0d90705f99d6cb9ef400f02b49c8eb0c48501ec0a07b3e1",
+        "elapsedMs": 25465.84661,
+        "rpcMs": 197.83633200000259
+      },
+      {
+        "slot": 477929134,
+        "root": "146ddafe9c796410d0d90705f99d6cb9ef400f02b49c8eb0c48501ec0a07b3e1",
+        "elapsedMs": 27651.973082,
+        "rpcMs": 184.841593000001
+      },
+      {
+        "slot": 477929144,
+        "root": "146ddafe9c796410d0d90705f99d6cb9ef400f02b49c8eb0c48501ec0a07b3e1",
+        "elapsedMs": 29951.411195,
+        "rpcMs": 298.09157699999923
+      },
+      {
+        "slot": 477929154,
+        "root": "146ddafe9c796410d0d90705f99d6cb9ef400f02b49c8eb0c48501ec0a07b3e1",
+        "elapsedMs": 32252.087677000003,
+        "rpcMs": 299.4453399999984
+      },
+      {
+        "slot": 477929165,
+        "root": "146ddafe9c796410d0d90705f99d6cb9ef400f02b49c8eb0c48501ec0a07b3e1",
+        "elapsedMs": 34463.682702,
+        "rpcMs": 210.13830999999482
+      },
+      {
+        "slot": 477929173,
+        "root": "146ddafe9c796410d0d90705f99d6cb9ef400f02b49c8eb0c48501ec0a07b3e1",
+        "elapsedMs": 36694.275013,
+        "rpcMs": 229.2826350000032
+      },
+      {
+        "slot": 477929186,
+        "root": "146ddafe9c796410d0d90705f99d6cb9ef400f02b49c8eb0c48501ec0a07b3e1",
+        "elapsedMs": 39018.327783,
+        "rpcMs": 323.4484389999998
+      },
+      {
+        "slot": 477929195,
+        "root": "146ddafe9c796410d0d90705f99d6cb9ef400f02b49c8eb0c48501ec0a07b3e1",
+        "elapsedMs": 41256.652416000004,
+        "rpcMs": 237.2329099999988
+      },
+      {
+        "slot": 477929206,
+        "root": "146ddafe9c796410d0d90705f99d6cb9ef400f02b49c8eb0c48501ec0a07b3e1",
+        "elapsedMs": 43455.755155,
+        "rpcMs": 198.32763800000248
+      },
+      {
+        "slot": 477929216,
+        "root": "146ddafe9c796410d0d90705f99d6cb9ef400f02b49c8eb0c48501ec0a07b3e1",
+        "elapsedMs": 45670.604145,
+        "rpcMs": 211.25437699999748
+      },
+      {
+        "slot": 477929226,
+        "root": "146ddafe9c796410d0d90705f99d6cb9ef400f02b49c8eb0c48501ec0a07b3e1",
+        "elapsedMs": 48104.843317,
+        "rpcMs": 429.54060700000264
+      },
+      {
+        "slot": 477929237,
+        "root": "146ddafe9c796410d0d90705f99d6cb9ef400f02b49c8eb0c48501ec0a07b3e1",
+        "elapsedMs": 50423.739113,
+        "rpcMs": 316.25639099999535
+      },
+      {
+        "slot": 477929248,
+        "root": "146ddafe9c796410d0d90705f99d6cb9ef400f02b49c8eb0c48501ec0a07b3e1",
+        "elapsedMs": 52683.085884,
+        "rpcMs": 258.3318919999947
+      }
+    ],
+    "readOnly": true,
+    "signedTransactions": 0,
+    "submittedTransactions": 0,
+    "realFunds": false,
+    "mevProtectionDemonstrated": false
+  },
+  "limitations": "One quiet pool and 52.27 seconds of sampled finalized state; no observed change is not proof of continuous state equality, live transaction acceptance, active market feasibility, or MEV protection. Crypto timing report aborted before final aggregate."
+}
