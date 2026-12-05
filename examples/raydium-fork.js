@@ -17,12 +17,14 @@ import {RAYDIUM_CPMM,SPL_TOKEN} from '../src/raydium.js';
 import {waitForRaydiumProbe} from '../src/program-ready.js';
 import {readQuote,compareQuotes,submitLocalOnce} from '../src/order-challenge.js';
 import {classifyReservedQuote} from '../src/quote-status.js';
+import {buildGuardNegativeProbes,verifyNegativeGuardProbe} from '../src/guard-negative.js';
 import {assertGuardRejection,verifyGuardRollback,assertUnchangedSwapState} from '../src/guard-rollback.js';
 const check=(ok,msg)=>{if(!ok)throw Error(msg);};
-check(process.argv.length===3&&['--execute-local-fork','--challenge-local-ordering','--execute-local-state-guard','--verify-local-guard-rollback'].includes(process.argv[2]),'Use --execute-local-fork, --challenge-local-ordering, --execute-local-state-guard or --verify-local-guard-rollback');
+check(process.argv.length===3&&['--execute-local-fork','--challenge-local-ordering','--execute-local-state-guard','--verify-local-guard-rollback','--verify-local-guard-negative'].includes(process.argv[2]),'Use --execute-local-fork, --challenge-local-ordering, --execute-local-state-guard --verify-local-guard-rollback or --verify-local-guard-negative');
 const challenge=process.argv[2]==='--challenge-local-ordering';
 const rollback=process.argv[2]==='--verify-local-guard-rollback';
-const guarded=process.argv[2]==='--execute-local-state-guard'||rollback;
+const negativeOnly=process.argv[2]==='--verify-local-guard-negative';
+const guarded=process.argv[2]==='--execute-local-state-guard'||rollback||negativeOnly;
 const interference=challenge||rollback;
 let guardBinary,guardSha,guardId;
 if(guarded){
@@ -38,7 +40,7 @@ for(const p of [port,port+1,9911,19099])check(await available(p),'Port occupied:
 let rpcId=0;
 const methods=new Set(['getGenesisHash','getVersion','getSlot','getBlockHeight','getMultipleAccounts','getLatestBlockhash','getFeeForMessage','simulateTransaction','sendTransaction','getSignatureStatuses','getTransaction']);
 const call=async(method,params=[])=>{
- check(methods.has(method),'Local RPC method refused');const id=++rpcId;
+ check(methods.has(method)&&(!negativeOnly||method!=='sendTransaction'),'Local RPC method refused');const id=++rpcId;
  const response=await fetch(url,{method:'POST',redirect:'error',signal:AbortSignal.timeout(10000),headers:{'content-type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id,method,params})});
  check(response.ok,'Local RPC HTTP error');const r=await response.json();check(r.jsonrpc==='2.0'&&r.id===id&&!r.error&&Object.hasOwn(r,'result'),'Local RPC rejected '+method);return r.result;
 };
@@ -85,6 +87,29 @@ rehearsal: try{
  const swap=guarded?buildRaydiumFixtureSwap({payer,accounts,blockhash:latest?.blockhash,stateGuard}):ordinary;
  check(snapshot.source===10000000n&&snapshot.destination===0n,'Unexpected synthetic account balances');
  const simOptions={encoding:'base64',sigVerify:true,replaceRecentBlockhash:false,commitment:'confirmed',minContextSlot:readiness.slot};
+ if(negativeOnly){
+  const start=performance.now();
+  const positive=(await call('simulateTransaction',[swap.bytes.toString('base64'),simOptions]))?.value;
+  check(positive?.err===null&&positive.logs?.includes('Program '+guardId+' success'),'Known-good guard simulation failed: '+JSON.stringify(positive));
+  const positiveMs=performance.now()-start;
+  const results=[];
+  for(const probe of buildGuardNegativeProbes({msg:swap.msg,bytes:swap.bytes,payer})){
+   check(!childError&&child.exitCode===null&&child.signalCode===null,'Dedicated validator stopped');
+   validateLocalGenesis(genesis,await call('getGenesisHash'));
+   const t=performance.now();
+   const result=(await call('simulateTransaction',[probe.bytes.toString('base64'),simOptions]))?.value;
+   const elapsedMs=Math.round((performance.now()-t)*1000)/1000;
+   results.push({name:probe.name,error:result?.err??null,logs:result?.logs??[],unitsConsumed:result?.unitsConsumed??null,elapsedMs});
+   writeFileSync(join(dir,'negative-probes.json'),JSON.stringify(results,null,2)+'\n',{mode:0o600});
+   verifyNegativeGuardProbe(result,guardId,{wrongRoot:probe.name==='wrong-root'});
+   console.log('Guard rejected '+probe.name+' at instruction 2');
+  }
+  const after=await verifyRaydiumAccounts(ordinary.policy,{call,expectedGenesisHash:genesis,minContextSlot:snapshot.slot,includeStateCommitment:true});
+  const unchanged=assertUnchangedSwapState(snapshot,after,snapshot.slot);
+  const output={state:'local-guard-negative-verified',genesis,validatorVersion:version?.['solana-core'],guardProgramId:guardId,guardProgramSha256:guardSha,sourceSnapshotSlot:fixture.snapshotSlot,raydiumProgramSha256:fixture.programSha256,positiveSimulationUnits:positive.unitsConsumed??null,positiveSimulationMs:Math.round(positiveMs*1000)/1000,negativeProbesPassed:results.length,negativeProbes:results.map(({logs,...row})=>row),...unchanged,submittedTransactions:0,realFunds:false,mevProtectionDemonstrated:false};
+  writeFileSync(join(dir,'evidence.json'),JSON.stringify(output,null,2)+'\n',{mode:0o600});console.log(JSON.stringify(output,null,2));
+  break rehearsal;
+ }
  const quote=async transaction=>readQuote((await call('simulateTransaction',[transaction.bytes.toString('base64'),{...simOptions,accounts:{encoding:'base64',addresses:[accounts.destination]}}]))?.value,SPL_TOKEN);
  const baseline=challenge?await quote(swap):null;
  let challengeEvidence=null;
