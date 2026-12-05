@@ -1,6 +1,6 @@
 {
   "name": "quantum-ghost",
-  "version": "0.1.0-alpha.0",
+  "version": "0.2.0-alpha.0",
   "private": true,
   "type": "module",
   "description": "Experimental Solana anti-MEV and post-quantum order transport toolkit",
@@ -11,11 +11,14 @@
     ".": "./src/index.js",
     "./seal": "./src/seal.js",
     "./guard": "./src/guard.js",
-    "./relay": "./src/relay.js"
+    "./relay": "./src/relay.js",
+    "./ticket": "./src/ticket.js",
+    "./journal": "./src/journal.js",
+    "./execution": "./src/execution.js"
   },
   "scripts": {
     "test": "node --test",
-    "check": "node --check src/guard.js && node --check src/relay.js && node --check src/seal.js && node --check src/index.js"
+    "check": "node --check src/guard.js && node --check src/relay.js && node --check src/seal.js && node --check src/index.js && node --check src/ticket.js && node --check src/journal.js && node --check src/execution.js"
   },
   "license": "Apache-2.0"
 }
