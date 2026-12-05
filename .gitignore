@@ -6,3 +6,6 @@ node_modules/
 *.key
 *.secret
 coverage/
+
+# Local Rust/SBF build artifacts (may include generated program keypairs)
+**/target/

@@ -1,63 +1,67 @@
 # Quantum Ghost
 
-Experimental Solana anti-MEV developer toolkit. No custody, frontend, hosted service or quantum computer required for local development.
+Experimental Solana order-privacy and exact-state validation research toolkit. **Research preview only — no real funds, no production execution path, no public deployment.** Apache-2.0.
 
-## Scope
-- Ghost Seal: off-chain ML-KEM-768 + HKDF-SHA256 + AES-256-GCM envelope for private order transport.
-- Ghost Guard: inspect signed legacy/v0 transactions, verify signatures, approved message commitment and Jito read-only protection marker. Initially reject address lookup tables and newer transaction formats.
-- Ghost Relay: explicit opt-in submission to the Jito Block Engine, no ordinary RPC fallback, no automatic retries. Acknowledgement is not settlement.
-- Confidential ordering and atomic settlement are research goals, not implemented guarantees.
+Quantum Ghost studies concealment of trading intentions before disclosure using off-chain ML-KEM-768 encryption, authenticated order commitments and a narrow Solana state assertion. It is not an audited anti-MEV service, quantum-safe Solana network, matching engine or deployed independent witness network.
 
-**Research software. Not audited. Do not use with real funds until reviewed and verified.** Jito sees plaintext signed transactions; encryption to a recipient does not hide orders from that recipient or prevent malicious ordering. No blanket MEV resistance or quantum-safe Solana signatures are claimed.
+## Components
 
-See docs/THREAT_MODEL.md and docs/RESEARCH.md as the implementation develops.
+- Seal: ML-KEM-768, HKDF-SHA256 and AES-256-GCM recipient encryption. Low-level encryption is not sender authentication or key commitment.
+- Authenticated orders: v2 signed tickets bind the ciphertext, exact scope, sender, expiry and a salted plaintext commitment. A fresh 32-byte salt remains private until opening. Both generic and witnessed reveal verify the signed commitment after decryption. Old v1 tickets are rejected; use fresh epochs and fresh local journals. Do not downgrade.
+- Witnesses: 3-of-4 pinned local keys, persistent sign-once records. ML-DSA-65 or classical Ed25519 explicitly supported; use pinned ML-DSA-65 keys for all off-chain signing roles to study PQ authentication. Four keys on one machine are not independent operators. Solana signatures remain classical.
+- Guard: validates exact approved signed legacy/v0 messages, signatures, payer, allowlisted programs, lookup resolution and narrow Raydium policy. Generic guard is not economic approval; durable nonces and arbitrary permitted instructions require separate policy.
+- State guard: compiled Rust program checks exact ordered config, pool and vault state immediately before a strictly specified Raydium swap. Local tested property is rejection of changed committed state, not global ordering. The existing ELF is unchanged in v0.16.
+- Settlement: local-only full-batch verification and durable transaction reservation; not execution. The API refuses missing openings.
+- Relay: historical submitProtected export is a fail-closed stub, even with allowMainnet. No network transport is called. No verified production landing route or Jito tip strategy.
 
 ## Quick start
 
-Requires Node.js 24.7 or newer (use a maintained Node 24 release). No external npm dependencies.
+Node.js >=24.7 (maintained Node 24); no external npm dependencies.
 
 ```sh
-git clone https://github.com/olskido/Quantum-Ghost.git
+git clone --branch build/authenticated-orders https://github.com/olskido/Quantum-Ghost.git
 cd Quantum-Ghost
 npm run check
 npm test
 node examples/seal-demo.js
 ```
 
-Offline inspection of a serialized signed Solana transaction:
-
-```sh
-node examples/inspect.js transaction.bin
-```
-
-### Local SDK usage
-
 ```js
 import {generateSealKeyPair, sealOrder, openOrder} from './src/index.js';
 const {publicKey, privateKey} = generateSealKeyPair();
-const envelope = sealOrder(Buffer.from('example order'), publicKey);
+const envelope = sealOrder(Buffer.from('local example'), publicKey);
 const plaintext = openOrder(envelope, privateKey);
 ```
 
-This encrypts bytes to a recipient. It does not establish fair ordering, authenticate the sender, or prevent the recipient reading the order. Use authenticated recipient keys. Do not transmit real orders using this prototype.
+The low-level Seal API does not promise committing encryption. For authenticated research use prepareGhostOrder/openReleasedOrder or prepareWitnessedGhostOrder/openWitnessedOrder with pinned keys and scope, as described in [order protocol](docs/ORDER_PROTOCOL.md). Do not pass secrets, wallet keys or live transactions.
 
-The separate `guard` API accepts a fully signed transaction and requires an independently reviewed message hash, expected fee payer and allowed top-level programs. It verifies signatures and a referenced read-only Jito marker. Never derive the approved hash from an untrusted transaction and treat that as approval. It does not implement economic checks or DEX instruction decoding yet.
+## Known limitations — important
 
-The separate `submitProtected` API is disabled unless the caller explicitly opts into mainnet. It uses Jito's bundle-only transaction endpoint. It does not decrypt orders or provide fair ordering. A transport failure is an unknown outcome, not permission to retry.
+- Strict same-pool state pinning makes independently pre-signed swaps sharing the same pre-state incompatible: a successful state-changing first swap invalidates subsequent orders. Use at most one guarded order per pool per experimental batch; this is a documented restriction, not automatically enforced by the generic reservation API. Multi-order timing is synthetic work, not executable same-pool throughput.
+- A change to any committed lamports or bytes (including dust deposits) can invalidate a pending order. Failed transactions may still charge fees. Exact state pinning is not a general availability guarantee. The v0.16 patch deliberately keeps the verified contract unchanged; a different hash format requires review, a new binary and new on-chain tests.
+- A single missing or invalid opening aborts full-batch settlement. No penalties, partial settlement, independent consensus, enforced fair ordering or production recovery.
+- Finalized snapshots compared with later finalized snapshots do not measure actual acceptance: finality lag, signing, cutoff, witness traffic, opening, network transit, competing transactions and landing all matter.
+- Jito's marker is not global ordering protection. The strict 4-instruction guarded route has no provision for an extra tip instruction; a working production landing route is unverified.
+- Raw Seal recipient encryption is not key-committing on its own; the signed v2 plaintext commitment is enforced only by authenticated opening APIs. The salt must not be exposed until reveal. Low-level createTicket callers must supply a correctly generated plaintext commitment.
+- Not audited for financial use. Reviewer reported one Rust advisory and three warnings; reachability and dependency remediation are pending. The current build is reproducible on the owner's machine only.
 
-## Verification
+## Evidence and review
 
-Local Node 22.16.0 verification: 9 tests passed, 1 skipped (native ML-KEM unavailable); exact Git blob hashes matched the four source modules and test file. The Node 24 cryptographic round-trip remains unverified. No live relay request or on-chain transaction was made. GitHub Actions reported failure and job logs were unavailable at initial inspection; do not treat CI as passing.
+At v0.15, the owner and Claude independently ran the Node 24 suite on the same machine: 72 passed, zero failed, one expected skip. Prior owner validator evidence includes a finalized local guarded swap, independent synthetic interference with a fee-only failed transaction, and seven malformed guard variants rejected before Raydium. The reviewer did not rerun validator tests. Median local storage-reuse single-order work was 345.244 ms, excluding network and real cutoff wait. Two short public pool observations recorded no state changes; neither establishes live acceptance or MEV protection.
+
+Claude's supplied review at 1035063 is conditional GO for an experimental package only after corrections, NO-GO for production. v0.16 implements signed plaintext binding and disables generic submission; new tests and exact attack regression require verification. See [review remediation](docs/REVIEW_REMEDIATION.md), [release review](docs/RELEASE_REVIEW.md), [evidence](evidence/) and [threat model](docs/THREAT_MODEL.md). Historical docs and evidence describe their original versions, not current executable guarantees. CI passing is not established.
+
+## Local contract rebuild
+
+Use exactly cargo-build-sbf **2.3.0** and SBF platform tools **v1.57**. The owner reproduced the existing binary from a fresh git archive with the committed Cargo.lock; Claude reported a different ELF using wrapper 4.5.0 on the same machine. Verify the pinned wrapper, lockfile and binary hash:
+
+```sh
+export PATH="$HOME/.local/share/solana/install/active_release/bin:$PATH"
+bash scripts/rebuild-state-guard.sh
+```
+
+This archives source into a fresh private directory and builds only. Never commit target directories or generated keypairs. Different-machine reproducibility and advisory cleanup remain production gates.
 
 ## Distribution
 
-Apache-2.0 licensed source. The package is marked private to prevent accidental npm publication before review. No package has been published.
-
-## Next milestones
-
-- Native ML-KEM test and independent test vectors on Node 24.
-- Cross-check signed transaction parsing against official Solana tooling and implement safe lookup-table resolution.
-- Authenticated order commitment, expiry and replay protection.
-- Jupiter and memecoin DEX instruction-aware policy validation.
-- Protected ordering and settlement prototype; adversarial comparison with Jito alone.
-- Local and devnet integration evidence, independent security review.
+The package is private until deliberate approval and final regression review. No npm release, mainnet deployment, hosted service or real-money execution has occurred. Public source and an experimental SDK can be distributed without paid hosting; production use requires separate engineering and security acceptance.

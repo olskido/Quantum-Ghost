@@ -1,0 +1,227 @@
+{
+  "source": "Owner terminal output; not independently queried by assistant",
+  "sourceCommit": "f7504d27cfc22a8a1cdce41fb64a95b707b67aee",
+  "sdkVersion": "0.15.0-alpha.0",
+  "tests": {
+    "total": 73,
+    "passed": 72,
+    "failed": 0,
+    "expectedSkipped": 1,
+    "durationMs": 3494.956274
+  },
+  "benchmark": {
+    "state": "public-pool-benchmark-complete",
+    "pool": "Q2sPHPdUWFMg7M7wwrQKLrn619cAucfRsmhVJffodSp",
+    "discovery": {
+      "pool": "Q2sPHPdUWFMg7M7wwrQKLrn619cAucfRsmhVJffodSp",
+      "mints": [
+        "So11111111111111111111111111111111111111112",
+        "Dz9mQ9NzkBcCsuGPFJ3r1bS4wgqKMHBPiVuniW8Mbonk"
+      ],
+      "reportedVolume24hUsd": 992989.270582878,
+      "reportedTvlUsd": 2141741.64,
+      "source": "https://api-v3.raydium.io/pools/info/list?poolType=standard&poolSortField=volume24h&sortType=desc&pageSize=100&page=1",
+      "candidateCount": 5
+    },
+    "mints": [
+      "So11111111111111111111111111111111111111112",
+      "Dz9mQ9NzkBcCsuGPFJ3r1bS4wgqKMHBPiVuniW8Mbonk"
+    ],
+    "genesis": "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d",
+    "commitment": "finalized",
+    "targetSamples": 24,
+    "minDelayBetweenRequestsMs": 2000,
+    "horizonsMs": [
+      2000,
+      4000,
+      8000
+    ],
+    "summary": {
+      "samples": 24,
+      "distinctFinalizedSlots": 24,
+      "rootChangesObserved": 0,
+      "elapsedMs": 52093.897,
+      "windows": [
+        {
+          "horizonMs": 2000,
+          "eligible": 23,
+          "allObservedEqual": 23,
+          "observedSurvivalPct": 100
+        },
+        {
+          "horizonMs": 4000,
+          "eligible": 22,
+          "allObservedEqual": 22,
+          "observedSurvivalPct": 100
+        },
+        {
+          "horizonMs": 8000,
+          "eligible": 20,
+          "allObservedEqual": 20,
+          "observedSurvivalPct": 100
+        }
+      ]
+    },
+    "rpcTiming": {
+      "count": 24,
+      "minMs": 205.733,
+      "p50Ms": 246.964,
+      "p95Ms": 343.794,
+      "maxMs": 380.677,
+      "meanMs": 255.588
+    },
+    "samples": [
+      {
+        "slot": 477940593,
+        "root": "ce807b80d0c89318feb507133a6f6d7157cc667c0e484a988b7d9952aed4b196",
+        "elapsedMs": 269.9634180000003,
+        "rpcMs": 269.48588400000017
+      },
+      {
+        "slot": 477940601,
+        "root": "ce807b80d0c89318feb507133a6f6d7157cc667c0e484a988b7d9952aed4b196",
+        "elapsedMs": 2487.308719,
+        "rpcMs": 215.97528599999987
+      },
+      {
+        "slot": 477940613,
+        "root": "ce807b80d0c89318feb507133a6f6d7157cc667c0e484a988b7d9952aed4b196",
+        "elapsedMs": 4744.005426,
+        "rpcMs": 251.39281800000026
+      },
+      {
+        "slot": 477940624,
+        "root": "ce807b80d0c89318feb507133a6f6d7157cc667c0e484a988b7d9952aed4b196",
+        "elapsedMs": 6970.953748,
+        "rpcMs": 225.18488799999977
+      },
+      {
+        "slot": 477940631,
+        "root": "ce807b80d0c89318feb507133a6f6d7157cc667c0e484a988b7d9952aed4b196",
+        "elapsedMs": 9276.032920000001,
+        "rpcMs": 303.2020130000001
+      },
+      {
+        "slot": 477940646,
+        "root": "ce807b80d0c89318feb507133a6f6d7157cc667c0e484a988b7d9952aed4b196",
+        "elapsedMs": 11519.178781,
+        "rpcMs": 241.3683200000014
+      },
+      {
+        "slot": 477940656,
+        "root": "ce807b80d0c89318feb507133a6f6d7157cc667c0e484a988b7d9952aed4b196",
+        "elapsedMs": 13767.072537,
+        "rpcMs": 246.9642700000004
+      },
+      {
+        "slot": 477940667,
+        "root": "ce807b80d0c89318feb507133a6f6d7157cc667c0e484a988b7d9952aed4b196",
+        "elapsedMs": 15987.948377,
+        "rpcMs": 219.93782700000156
+      },
+      {
+        "slot": 477940677,
+        "root": "ce807b80d0c89318feb507133a6f6d7157cc667c0e484a988b7d9952aed4b196",
+        "elapsedMs": 18194.472256,
+        "rpcMs": 206.57140100000106
+      },
+      {
+        "slot": 477940687,
+        "root": "ce807b80d0c89318feb507133a6f6d7157cc667c0e484a988b7d9952aed4b196",
+        "elapsedMs": 20418.031899,
+        "rpcMs": 222.477898000001
+      },
+      {
+        "slot": 477940698,
+        "root": "ce807b80d0c89318feb507133a6f6d7157cc667c0e484a988b7d9952aed4b196",
+        "elapsedMs": 22678.106475,
+        "rpcMs": 258.7941279999977
+      },
+      {
+        "slot": 477940708,
+        "root": "ce807b80d0c89318feb507133a6f6d7157cc667c0e484a988b7d9952aed4b196",
+        "elapsedMs": 24904.629392,
+        "rpcMs": 225.85061599999972
+      },
+      {
+        "slot": 477940719,
+        "root": "ce807b80d0c89318feb507133a6f6d7157cc667c0e484a988b7d9952aed4b196",
+        "elapsedMs": 27175.89922,
+        "rpcMs": 270.31075399999827
+      },
+      {
+        "slot": 477940730,
+        "root": "ce807b80d0c89318feb507133a6f6d7157cc667c0e484a988b7d9952aed4b196",
+        "elapsedMs": 29434.285082000002,
+        "rpcMs": 258.27708599999823
+      },
+      {
+        "slot": 477940741,
+        "root": "ce807b80d0c89318feb507133a6f6d7157cc667c0e484a988b7d9952aed4b196",
+        "elapsedMs": 31815.365105999997,
+        "rpcMs": 380.6767899999977
+      },
+      {
+        "slot": 477940752,
+        "root": "ce807b80d0c89318feb507133a6f6d7157cc667c0e484a988b7d9952aed4b196",
+        "elapsedMs": 34043.637274,
+        "rpcMs": 226.93903699999646
+      },
+      {
+        "slot": 477940763,
+        "root": "ce807b80d0c89318feb507133a6f6d7157cc667c0e484a988b7d9952aed4b196",
+        "elapsedMs": 36291.643571,
+        "rpcMs": 246.33249600000272
+      },
+      {
+        "slot": 477940774,
+        "root": "ce807b80d0c89318feb507133a6f6d7157cc667c0e484a988b7d9952aed4b196",
+        "elapsedMs": 38498.495019,
+        "rpcMs": 205.73332899999514
+      },
+      {
+        "slot": 477940783,
+        "root": "ce807b80d0c89318feb507133a6f6d7157cc667c0e484a988b7d9952aed4b196",
+        "elapsedMs": 40761.125073,
+        "rpcMs": 262.21803799999907
+      },
+      {
+        "slot": 477940796,
+        "root": "ce807b80d0c89318feb507133a6f6d7157cc667c0e484a988b7d9952aed4b196",
+        "elapsedMs": 43308.680883,
+        "rpcMs": 343.7938340000037
+      },
+      {
+        "slot": 477940807,
+        "root": "ce807b80d0c89318feb507133a6f6d7157cc667c0e484a988b7d9952aed4b196",
+        "elapsedMs": 45535.057898,
+        "rpcMs": 225.9621330000009
+      },
+      {
+        "slot": 477940818,
+        "root": "ce807b80d0c89318feb507133a6f6d7157cc667c0e484a988b7d9952aed4b196",
+        "elapsedMs": 47798.775999,
+        "rpcMs": 262.9052840000004
+      },
+      {
+        "slot": 477940830,
+        "root": "ce807b80d0c89318feb507133a6f6d7157cc667c0e484a988b7d9952aed4b196",
+        "elapsedMs": 50055.19346,
+        "rpcMs": 256.21986800000013
+      },
+      {
+        "slot": 477940841,
+        "root": "ce807b80d0c89318feb507133a6f6d7157cc667c0e484a988b7d9952aed4b196",
+        "elapsedMs": 52363.859931,
+        "rpcMs": 307.54811700000573
+      }
+    ],
+    "error": null,
+    "readOnly": true,
+    "signedTransactions": 0,
+    "submittedTransactions": 0,
+    "realFunds": false,
+    "mevProtectionDemonstrated": false
+  },
+  "limitations": "Reported volume/TVL from directory, not independently confirmed. Zero observed root changes despite reported high volume; actual active state-change exposure not demonstrated. One short sample, overlapping windows, finalized RPC lag, unobserved intermediate changes possible. No live inclusion or MEV guarantee."
+}

@@ -1,0 +1,114 @@
+{
+  "source": "Owner-provided terminal output; not independently queried by assistant",
+  "sourceCommit": "eb96aec3d59fe1e619de8f3495391350e7892d95",
+  "sdkVersion": "0.12.0-alpha.0",
+  "tests": {
+    "total": 64,
+    "passed": 63,
+    "failed": 0,
+    "expectedSkipped": 1,
+    "durationMs": 2883.35394
+  },
+  "rehearsal": {
+    "state": "local-guard-negative-verified",
+    "genesis": "ErnxxDvGm6DPVFfmdgWQUexiugmEKLwePWdf1KemMxfV",
+    "validatorVersion": "4.4.1",
+    "guardProgramId": "2PCEwHyPaTVz6KyhBxUM3eZQRD8sH1YLPYE2t2swmprV",
+    "guardProgramSha256": "70fda69201b04353fc312badc72da885581a19df01f6aba3d01bf00c0ff78702",
+    "sourceSnapshotSlot": 477926612,
+    "raydiumProgramSha256": "c383e1c5b1f578f3d1bf42f12360fca67225b9adda0f3b6c293ad0d6b966818d",
+    "positiveSimulationUnits": 31353,
+    "positiveSimulationMs": 3.627,
+    "negativeProbesPassed": 7,
+    "negativeProbes": [
+      {
+        "name": "wrong-root",
+        "error": {
+          "InstructionError": [
+            2,
+            {
+              "Custom": 1
+            }
+          ]
+        },
+        "unitsConsumed": 6932,
+        "elapsedMs": 1.736
+      },
+      {
+        "name": "swapped-guard-vaults",
+        "error": {
+          "InstructionError": [
+            2,
+            "InvalidAccountData"
+          ]
+        },
+        "unitsConsumed": 5828,
+        "elapsedMs": 1.877
+      },
+      {
+        "name": "duplicate-guard-account",
+        "error": {
+          "InstructionError": [
+            2,
+            "InvalidAccountData"
+          ]
+        },
+        "unitsConsumed": 6181,
+        "elapsedMs": 1.86
+      },
+      {
+        "name": "substituted-instructions-sysvar",
+        "error": {
+          "InstructionError": [
+            2,
+            "UnsupportedSysvar"
+          ]
+        },
+        "unitsConsumed": 1238,
+        "elapsedMs": 1.878
+      },
+      {
+        "name": "short-root",
+        "error": {
+          "InstructionError": [
+            2,
+            "InvalidInstructionData"
+          ]
+        },
+        "unitsConsumed": 1317,
+        "elapsedMs": 1.907
+      },
+      {
+        "name": "mismatched-swap-vault",
+        "error": {
+          "InstructionError": [
+            2,
+            "InvalidAccountData"
+          ]
+        },
+        "unitsConsumed": 5828,
+        "elapsedMs": 1.562
+      },
+      {
+        "name": "extra-instruction",
+        "error": {
+          "InstructionError": [
+            2,
+            "InvalidInstructionData"
+          ]
+        },
+        "unitsConsumed": 1382,
+        "elapsedMs": 1.899
+      }
+    ],
+    "sourceDeltaRaw": "0",
+    "destinationDeltaRaw": "0",
+    "inputVaultDeltaRaw": "0",
+    "outputVaultDeltaRaw": "0",
+    "poolStateUnchanged": true,
+    "submittedTransactions": 0,
+    "realFunds": false,
+    "mevProtectionDemonstrated": false
+  },
+  "limitations": "Actual local validator simulations of seven malformed synthetic transactions; no broadcast. One positive local simulation. Timing is not production execution or network latency. Not a complete audit or proof of global MEV protection. Lockfile contents and independent review still pending."
+}

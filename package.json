@@ -1,9 +1,9 @@
 {
   "name": "quantum-ghost",
-  "version": "0.1.0-alpha.0",
+  "version": "0.16.0-alpha.0",
   "private": true,
   "type": "module",
-  "description": "Experimental Solana anti-MEV and post-quantum order transport toolkit",
+  "description": "Experimental local Solana order-privacy and exact-state validation research toolkit; no production relay",
   "engines": {
     "node": ">=24.7.0"
   },
@@ -11,11 +11,29 @@
     ".": "./src/index.js",
     "./seal": "./src/seal.js",
     "./guard": "./src/guard.js",
-    "./relay": "./src/relay.js"
+    "./relay": "./src/relay.js",
+    "./ticket": "./src/ticket.js",
+    "./journal": "./src/journal.js",
+    "./execution": "./src/execution.js",
+    "./witness": "./src/witness.js",
+    "./settlement": "./src/settlement.js",
+    "./lookup": "./src/lookup.js",
+    "./raydium": "./src/raydium.js",
+    "./raydium-evidence": "./src/raydium-evidence.js"
   },
   "scripts": {
     "test": "node --test",
-    "check": "node --check src/guard.js && node --check src/relay.js && node --check src/seal.js && node --check src/index.js"
+    "check": "node --check src/guard.js && node --check src/relay.js && node --check src/seal.js && node --check src/index.js && node --check src/ticket.js && node --check src/journal.js && node --check src/execution.js && node --check src/witness.js && node --check src/settlement.js && node --check src/lookup.js && node --check src/raydium.js && node --check src/local-rehearsal.js && node --check examples/local-validator.js && node --check src/raydium-evidence.js && node --check src/raydium-fork.js && node --check examples/raydium-fork.js && node --check src/program-ready.js && node --check src/order-challenge.js && node --check src/state-commitment.js && node --check src/quote-status.js && node --check src/guard-rollback.js && node --check src/guard-negative.js && node --check src/benchmark-stats.js && node --check examples/benchmark-crypto.js && node --check examples/benchmark-pool.js && node --check src/pool-observation.js && node --check src/pool-discovery.js",
+    "rehearse:local": "node examples/local-validator.js",
+    "rehearse:raydium": "node examples/raydium-fork.js",
+    "challenge:local": "node examples/raydium-fork.js --challenge-local-ordering",
+    "rehearse:state-guard": "node examples/raydium-fork.js --execute-local-state-guard",
+    "challenge:guard": "node examples/raydium-fork.js --verify-local-guard-rollback",
+    "check:guard-negative": "node examples/raydium-fork.js --verify-local-guard-negative",
+    "bench:crypto": "node examples/benchmark-crypto.js",
+    "bench:pool": "node examples/benchmark-pool.js",
+    "bench:reuse": "node examples/benchmark-crypto.js --compare-reuse",
+    "bench:active": "node examples/benchmark-pool.js --active"
   },
   "license": "Apache-2.0"
 }

@@ -22,9 +22,19 @@ test('mutated signed message fails signature verification',()=>{const f=fixture(
 test('missing, unused or writable marker fails closed',()=>{for(const opt of [{withMarker:false},{referenced:false},{writable:true}]){const f=fixture(opt);assert.throws(()=>guard(f.bytes,f.options),/marker/);}});
 test('unapproved message, payer and program rejected',()=>{const f=fixture();for(const patch of [{approvedMessageHash:'0'.repeat(64)},{expectedFeePayer:'wrong'},{allowedPrograms:['wrong']}])assert.throws(()=>guard(f.bytes,{...f.options,...patch}));});
 test('unresolved lookup tables, oversized and trailing data rejected',()=>{assert.throws(()=>inspectSignedTransaction(fixture({v0:true,lookup:true}).bytes),/lookup/);assert.throws(()=>inspectSignedTransaction(Buffer.alloc(1233)));assert.throws(()=>inspectSignedTransaction(Buffer.concat([fixture().bytes,Buffer.from([0])])));});
-test('mainnet submission disabled by default',async()=>{const f=fixture();let calls=0;await assert.rejects(submitProtected(f.bytes,{...f.options,transport:async()=>{calls++;}}),/opt-in/);assert.equal(calls,0);});
-test('relay calls exact endpoint once and acknowledges without claiming settlement',async()=>{const f=fixture();const sig=guard(f.bytes,f.options).signature;let calls=0;const result=await submitProtected(f.bytes,{...f.options,allowMainnet:true,transport:async(url,req)=>{calls++;assert.equal(url,JITO_ENDPOINT);assert.equal(req.redirect,'error');assert.equal(JSON.parse(req.body).params[0],f.bytes.toString('base64'));return new Response(JSON.stringify({jsonrpc:'2.0',id:1,result:sig}),{headers:{'x-bundle-id':'mock-bundle'}});}});assert.equal(calls,1);assert.equal(result.state,'acknowledged-not-confirmed');});
-test('timeout or mismatched signature requires reconciliation, never auto-retries',async()=>{const f=fixture();for(const failure of ['throw','wrong']){let calls=0;const r=await submitProtected(f.bytes,{...f.options,allowMainnet:true,transport:async()=>{calls++;if(failure==='throw')throw Error('timeout');return new Response(JSON.stringify({jsonrpc:'2.0',id:1,result:'bad'}));}});assert.equal(calls,1);assert.equal(r.state,'unknown-reconcile-before-retry');}});
+test('research relay rejects mainnet opt-in and never invokes injected transport',async()=>{
+ const f=fixture();let calls=0;
+ for(const allowMainnet of [false,true])await assert.rejects(submitProtected(f.bytes,{...f.options,allowMainnet,transport:async()=>{calls++;}}),/relay disabled/);
+ assert.equal(calls,0);
+});
+test('relay remains disabled for valid signed bytes and retains historical endpoint only',async()=>{
+ const f=fixture();assert.ok(guard(f.bytes,f.options).signature);
+ assert.match(JITO_ENDPOINT,/bundleOnly=true$/);
+ await assert.rejects(submitProtected(f.bytes,{...f.options,allowMainnet:true}),/relay disabled/);
+});
+test('relay refuses invalid input without interpreting caller-supplied network configuration',async()=>{
+ let calls=0;await assert.rejects(submitProtected(null,{get transport(){calls++;throw Error('must not read');},allowMainnet:true}),/relay disabled/);assert.equal(calls,0);
+});
 const pq=typeof c.encapsulate==='function'&&typeof c.decapsulate==='function';
 test('ML-KEM round trip, randomized envelopes and authenticated tamper rejection',{skip:!pq},()=>{const {publicKey,privateKey}=generateSealKeyPair();const msg=Buffer.from('private order');const a=sealOrder(msg,publicKey),b=sealOrder(msg,publicKey);assert.notEqual(a.kem,b.kem);assert.deepEqual(openOrder(a,privateKey),msg);const tag=Buffer.from(a.tag,'base64');tag[0]^=1;assert.throws(()=>openOrder({...a,tag:tag.toString('base64')},privateKey));assert.throws(()=>openOrder(a,generateSealKeyPair().privateKey));assert.throws(()=>sealOrder(Buffer.alloc(16385),publicKey));});
 test('no cryptographic downgrade on older Node',{skip:pq},()=>assert.throws(()=>generateSealKeyPair(),/no downgrade/));

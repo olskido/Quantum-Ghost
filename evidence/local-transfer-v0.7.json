@@ -1,0 +1,26 @@
+{
+  "source": "owner-provided terminal output; not independently queried by assistant",
+  "sourceCommit": "b2b2d57cfeb0b926d7971e1ad21f59bb621209cf",
+  "sdkVersion": "0.7.0-alpha.0",
+  "nodeVersion": "24.23.0",
+  "tests": {
+    "total": 40,
+    "passed": 39,
+    "failed": 0,
+    "expectedSkipped": 1,
+    "durationMs": 2465.651766
+  },
+  "rehearsal": {
+    "state": "local-validator-finalized",
+    "genesis": "2puCJaiF6w6pY7HVKtUAMkgo93i4ujKWd1ECRsea6oTS",
+    "validatorVersion": "2.3.0",
+    "signature": "5pwwSucNDLB8giDYUSAH3dP5J9FPsQZaZjW5Hj5qNAq9kQCZ1m2atnRvjdfFiuMiJktno4hDsa7zJwikH3Nf4Nf2",
+    "planId": "b1ba976a722a26add389b1e1fc96f188cf38da3528a426ae72f2be828da75cc8",
+    "simulationUnits": 150,
+    "slot": 111,
+    "feeLamports": 5000,
+    "recipientDeltaLamports": 10000000,
+    "realFunds": false,
+    "mevProtectionDemonstrated": false
+  }
+}

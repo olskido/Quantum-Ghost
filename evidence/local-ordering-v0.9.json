@@ -1,0 +1,41 @@
+{
+  "source": "Owner-provided terminal output; not independently queried by assistant",
+  "sourceCommit": "0a594e051a5165ad7d8409ad840b47e5c4f23c19",
+  "sdkVersion": "0.9.0-alpha.0",
+  "tests": {
+    "total": 56,
+    "passed": 55,
+    "failed": 0,
+    "expectedSkipped": 1,
+    "durationMs": 2873.402651
+  },
+  "rehearsal": {
+    "state": "local-ordering-challenge-minimum-output-rejected",
+    "genesis": "GwzW9jDpF9bdcikFZGjTvqRwf2iLp7vj616ABcWGed8X",
+    "validatorVersion": "4.4.1",
+    "baselineOutputRaw": "17173320",
+    "competingInputRaw": "1000000000",
+    "competingSignature": "33pCjSYCHYEF997hmuzh8aJxvSXktQDCfoMmKVnArpi22EfJ6aWZkYFtSusDF22oXr1BCjgP2gxmvBy33HKomQ4Q",
+    "competingFinalizedSlot": 50,
+    "strictQuoteRejectionCode": 6005,
+    "reservedSignature": "3CqZLyFJ79CsVuKo1YdwTsbc4Gf91raXsF511xX8ox2F6rjBwa6QLn4qwbpgkbwhgAeJ4oYrJ8tm3KsDgQWckKFF",
+    "planId": "4fab9773210d98cd232dc0eed5e10de017395a99918ae23ae17a652b0933752e",
+    "currentBlockHeight": 81,
+    "lastValidBlockHeight": 189,
+    "simulationError": {
+      "InstructionError": [
+        2,
+        {
+          "Custom": 6005
+        }
+      ]
+    },
+    "raydiumReportedOutputRaw": "17659",
+    "signedMinimumOutputRaw": "100000",
+    "reservedSubmitted": false,
+    "externalOrderingPrevented": false,
+    "mevProtectionDemonstrated": false,
+    "realFunds": false
+  },
+  "limitations": "Raydium's own minimum-output rule prevented an adverse fill in simulation. No reserved swap sent, no measured finalized victim output, no proof of added anti-MEV protection. Compiler failed before contract build due to Cargo 1.84 edition2024 incompatibility."
+}

@@ -1,0 +1,58 @@
+{
+  "source": "Owner-provided terminal output; not independently queried by assistant",
+  "sourceCommit": "a27f35e4543c092a065786dc7c1ad11c854e7d57",
+  "sdkVersion": "0.11.0-alpha.0",
+  "tests": {
+    "total": 61,
+    "passed": 60,
+    "failed": 0,
+    "expectedSkipped": 1,
+    "durationMs": 3201.838417
+  },
+  "rehearsal": {
+    "state": "local-guard-rollback-verified",
+    "guardProgramId": "HsVckbtwUxaJcrz49QEWhYngmtid4YocAVNPwRLbHxs6",
+    "guardProgramSha256": "70fda69201b04353fc312badc72da885581a19df01f6aba3d01bf00c0ff78702",
+    "genesis": "GNeX4HmGZwQNpNu7CJY6QxvaR1SomHsMEDrV8SSdihpG",
+    "approvedStateRoot": "06382a293d4e919985ea243ea477685425ceccb51ba3fd843751b699f328b21c",
+    "changedStateRoot": "d7a0dd1dfe2aae2896355d4e37a8fb5700556089f37faeea9f30da6b2f231a42",
+    "competingSignature": "2vhUzmxg2CLL4G3tiF2rfb1Aa9A8cuudZGN5pe2YfGJyj8kEkxcf4Svr9BRTDtyqKNt1fQG9tHDYt9yAbV4ou3yr",
+    "competingFinalizedSlot": 50,
+    "reservedSignature": "556f8rVvpxwpscKqTFHnw4w8qrWP1qa3DcjNnsY1M96j4Wv3GPfD7qyVgQNX5pqCNb2wqr1Bp2PdpRUC55ztZDGT",
+    "planId": "155b5449459b3bd616e939e8104af0be0d1bc8eadba1d5b945608c066a147530",
+    "initialOutputRaw": "17210034",
+    "staleError": {
+      "InstructionError": [
+        2,
+        {
+          "Custom": 1
+        }
+      ]
+    },
+    "staleGuardComputeUnits": 6632,
+    "staleInvokedRaydium": false,
+    "controlError": null,
+    "realFunds": false,
+    "validatorVersion": "4.4.1",
+    "sourceSnapshotSlot": 477920261,
+    "programSha256": "c383e1c5b1f578f3d1bf42f12360fca67225b9adda0f3b6c293ad0d6b966818d",
+    "guardedTransactionBytes": 747,
+    "ordinaryControlSimulationPassed": true,
+    "ordinaryControlOutputRaw": "16215195",
+    "staleGuardRejectionCode": 1,
+    "staleSubmitted": true,
+    "staleFinalized": true,
+    "signature": "556f8rVvpxwpscKqTFHnw4w8qrWP1qa3DcjNnsY1M96j4Wv3GPfD7qyVgQNX5pqCNb2wqr1Bp2PdpRUC55ztZDGT",
+    "slot": 83,
+    "feeLamports": 5000,
+    "feeOnlyLamportChange": true,
+    "sourceDeltaRaw": "0",
+    "destinationDeltaRaw": "0",
+    "inputVaultDeltaRaw": "0",
+    "outputVaultDeltaRaw": "0",
+    "poolStateUnchanged": true,
+    "externalOrderingPrevented": false,
+    "mevProtectionDemonstrated": false
+  },
+  "limitations": "Scheduled independent synthetic trade and actual finalized guarded rejection on isolated local validator. Ordinary output measured by simulation, not executed. No actual victim loss, live sandwich or front-running protection, global ordering, independently operated witnesses or public deployment demonstrated. Failed transactions can cost network fees. Cargo.lock contents and independent reproducible build remain pending."
+}

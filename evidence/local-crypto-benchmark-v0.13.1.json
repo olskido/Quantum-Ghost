@@ -1,0 +1,293 @@
+{
+  "source": "Owner-provided terminal output, not independently executed by assistant",
+  "sourceCommit": "f1331e9810395cf620488af52fe98dd94cb850ae",
+  "sdkVersion": "0.13.1-alpha.0",
+  "tests": {
+    "total": 68,
+    "passed": 67,
+    "failed": 0,
+    "expectedSkipped": 1,
+    "durationMs": 3343.448014
+  },
+  "benchmark": {
+    "state": "local-crypto-benchmark-complete",
+    "node": "v24.23.0",
+    "platform": "linux",
+    "arch": "x64",
+    "cpu": "Intel(R) Core(TM) i7-8550U CPU @ 1.80GHz",
+    "keyGenerationMs": 5.43,
+    "clockMode": "controlled-test-clock-no-real-cutoff-wait",
+    "logicalCutoffMs": 1000,
+    "admissionBudgetComparisonIsHypothetical": true,
+    "storage": "local-file-sqlite",
+    "groups": [
+      {
+        "ordersPerBatch": 1,
+        "iterations": 12,
+        "metrics": {
+          "buildAndSign": {
+            "count": 12,
+            "minMs": 6.803,
+            "p50Ms": 7.722,
+            "p95Ms": 14.949,
+            "maxMs": 14.949,
+            "meanMs": 9.108
+          },
+          "databaseSetup": {
+            "count": 12,
+            "minMs": 452.132,
+            "p50Ms": 478.492,
+            "p95Ms": 592.845,
+            "maxMs": 592.845,
+            "meanMs": 487.943
+          },
+          "encryptAndAuthenticate": {
+            "count": 12,
+            "minMs": 10.664,
+            "p50Ms": 14.708,
+            "p95Ms": 28.41,
+            "maxMs": 28.41,
+            "meanMs": 16.747
+          },
+          "admit": {
+            "count": 12,
+            "minMs": 21.977,
+            "p50Ms": 25.39,
+            "p95Ms": 47.656,
+            "maxMs": 47.656,
+            "meanMs": 28.642
+          },
+          "freezeAndRead": {
+            "count": 12,
+            "minMs": 27.33,
+            "p50Ms": 29.978,
+            "p95Ms": 35.388,
+            "maxMs": 35.388,
+            "meanMs": 30.745
+          },
+          "witnessVotes": {
+            "count": 12,
+            "minMs": 72.833,
+            "p50Ms": 79.112,
+            "p95Ms": 86.253,
+            "maxMs": 86.253,
+            "meanMs": 79.264
+          },
+          "releaseOpenings": {
+            "count": 12,
+            "minMs": 14.221,
+            "p50Ms": 15.192,
+            "p95Ms": 17.709,
+            "maxMs": 17.709,
+            "meanMs": 15.455
+          },
+          "verifyOpenAndReserve": {
+            "count": 12,
+            "minMs": 44.433,
+            "p50Ms": 45.637,
+            "p95Ms": 48.601,
+            "maxMs": 48.601,
+            "meanMs": 46.105
+          },
+          "activeWork": {
+            "count": 12,
+            "minMs": 670.909,
+            "p50Ms": 698.384,
+            "p95Ms": 825.02,
+            "maxMs": 825.02,
+            "meanMs": 714.008
+          }
+        },
+        "admissionBudgetComparison": {
+          "timings": {
+            "count": 12,
+            "minMs": 493.987,
+            "p50Ms": 521.27,
+            "p95Ms": 643.615,
+            "maxMs": 643.615,
+            "meanMs": 533.515
+          },
+          "budgets": [
+            {
+              "budgetMs": 1000,
+              "within": 12,
+              "missed": 0,
+              "withinPct": 100
+            },
+            {
+              "budgetMs": 2000,
+              "within": 12,
+              "missed": 0,
+              "withinPct": 100
+            },
+            {
+              "budgetMs": 4000,
+              "within": 12,
+              "missed": 0,
+              "withinPct": 100
+            }
+          ]
+        },
+        "wireBytes": 747,
+        "ticketJsonBytes": [
+          7665,
+          7665,
+          7665,
+          7665,
+          7665,
+          7665,
+          7665,
+          7665,
+          7665,
+          7665,
+          7665,
+          7665
+        ],
+        "openingJsonBytes": [
+          282,
+          282,
+          282,
+          282,
+          282,
+          282,
+          282,
+          282,
+          282,
+          282,
+          282,
+          282
+        ]
+      },
+      {
+        "ordersPerBatch": 4,
+        "iterations": 6,
+        "metrics": {
+          "buildAndSign": {
+            "count": 6,
+            "minMs": 15.261,
+            "p50Ms": 25.649,
+            "p95Ms": 29.617,
+            "maxMs": 29.617,
+            "meanMs": 23.917
+          },
+          "databaseSetup": {
+            "count": 6,
+            "minMs": 473.612,
+            "p50Ms": 487.249,
+            "p95Ms": 514.67,
+            "maxMs": 514.67,
+            "meanMs": 494.091
+          },
+          "encryptAndAuthenticate": {
+            "count": 6,
+            "minMs": 43.774,
+            "p50Ms": 56.599,
+            "p95Ms": 73.859,
+            "maxMs": 73.859,
+            "meanMs": 59.548
+          },
+          "admit": {
+            "count": 6,
+            "minMs": 93.913,
+            "p50Ms": 111.971,
+            "p95Ms": 118.282,
+            "maxMs": 118.282,
+            "meanMs": 110.238
+          },
+          "freezeAndRead": {
+            "count": 6,
+            "minMs": 35.133,
+            "p50Ms": 40.12,
+            "p95Ms": 43.875,
+            "maxMs": 43.875,
+            "meanMs": 40.052
+          },
+          "witnessVotes": {
+            "count": 6,
+            "minMs": 85.958,
+            "p50Ms": 93.78,
+            "p95Ms": 131.088,
+            "maxMs": 131.088,
+            "meanMs": 101.792
+          },
+          "releaseOpenings": {
+            "count": 6,
+            "minMs": 80.34,
+            "p50Ms": 87.197,
+            "p95Ms": 95.863,
+            "maxMs": 95.863,
+            "meanMs": 88.28
+          },
+          "verifyOpenAndReserve": {
+            "count": 6,
+            "minMs": 51.352,
+            "p50Ms": 56.803,
+            "p95Ms": 89.217,
+            "maxMs": 89.217,
+            "meanMs": 68.122
+          },
+          "activeWork": {
+            "count": 6,
+            "minMs": 958.938,
+            "p50Ms": 971.603,
+            "p95Ms": 1033.234,
+            "maxMs": 1033.234,
+            "meanMs": 986.04
+          }
+        },
+        "admissionBudgetComparison": {
+          "timings": {
+            "count": 6,
+            "minMs": 635.509,
+            "p50Ms": 663.454,
+            "p95Ms": 690.967,
+            "maxMs": 690.967,
+            "meanMs": 663.987
+          },
+          "budgets": [
+            {
+              "budgetMs": 1000,
+              "within": 6,
+              "missed": 0,
+              "withinPct": 100
+            },
+            {
+              "budgetMs": 2000,
+              "within": 6,
+              "missed": 0,
+              "withinPct": 100
+            },
+            {
+              "budgetMs": 4000,
+              "within": 6,
+              "missed": 0,
+              "withinPct": 100
+            }
+          ]
+        },
+        "wireBytes": 747,
+        "ticketJsonBytes": [
+          7665,
+          7665,
+          7665,
+          7665,
+          7665,
+          7665
+        ],
+        "openingJsonBytes": [
+          282,
+          282,
+          282,
+          282,
+          282,
+          282
+        ]
+      }
+    ],
+    "networkRequests": 0,
+    "submittedTransactions": 0,
+    "realFunds": false,
+    "mevProtectionDemonstrated": false
+  },
+  "limitations": "Controlled logical clock, real local work timings only. No real cutoff wait, distributed witness network, network landing, live throughput or live MEV guarantee. Small sample counts; p95 equals max for these groups. Database initialization measured each batch. Admission budget comparison hypothetical; not actual deadline acceptance."
+}

@@ -1,0 +1,57 @@
+{
+  "source": "Owner-provided terminal output; not independently queried by assistant",
+  "sourceCommit": "d2a5ac9b8edbe27acc001fce0af71506bd42d10b",
+  "sdkVersion": "0.10.0-alpha.0",
+  "tests": {
+    "total": 58,
+    "passed": 57,
+    "failed": 0,
+    "expectedSkipped": 1,
+    "durationMs": 2796.762573
+  },
+  "build": {
+    "elfSha256": "70fda69201b04353fc312badc72da885581a19df01f6aba3d01bf00c0ff78702",
+    "cargoLockSha256": "1df9ad83532c70081c186b666b340e02a21136c021af06b56d21bcdafc49b2d1",
+    "cargoLockContentsCaptured": false
+  },
+  "rehearsal": {
+    "state": "local-state-guard-verified",
+    "guardProgramId": "GoTN1D61vYE3QeNVtXSKRW8qW373iTtxaunaQyx7bift",
+    "guardProgramSha256": "70fda69201b04353fc312badc72da885581a19df01f6aba3d01bf00c0ff78702",
+    "approvedStateRoot": "06382a293d4e919985ea243ea477685425ceccb51ba3fd843751b699f328b21c",
+    "changedStateRoot": "d7a0dd1dfe2aae2896355d4e37a8fb5700556089f37faeea9f30da6b2f231a42",
+    "guardedTransactionBytes": 747,
+    "staleError": {
+      "InstructionError": [
+        2,
+        {
+          "Custom": 1
+        }
+      ]
+    },
+    "staleGuardComputeUnits": 6632,
+    "staleInvokedRaydium": false,
+    "controlError": null,
+    "staleSubmitted": false,
+    "staleGuardRejectionCode": 1,
+    "guardedSwapFinalized": true,
+    "ordinaryControlSimulationPassed": true,
+    "genesis": "7HJGvazf1ynxPn7Ggd1ajJSsGWRKLZX7q2LBSdF548R9",
+    "validatorVersion": "4.4.1",
+    "sourceSnapshotSlot": 477917260,
+    "sourceProgramDeploymentSlot": "463522946",
+    "programSha256": "c383e1c5b1f578f3d1bf42f12360fca67225b9adda0f3b6c293ad0d6b966818d",
+    "pool": "7JuwJuNU88gurFnyWeiyGKbFmExMWcmRZntn9imEzdny",
+    "signature": "Eoe5bMHBYmf56f4mczCzm1mQCDD4T28jeCQ9BGXwrXpEq3mQjtkHALhGYBJmHvYTn22N23M7S8mErQMtNCkTw5g",
+    "planId": "385efd1bcbe2608c6397c5b20201a9c98250b16de2dd921f6178e9ac6ad2b624",
+    "slippageRejectionCode": 6005,
+    "simulationUnits": 31353,
+    "slot": 50,
+    "inputRaw": "1000000",
+    "outputRaw": "17210034",
+    "feeLamports": 5000,
+    "realFunds": false,
+    "mevProtectionDemonstrated": false
+  },
+  "limitations": "Positive local guarded swap finalized. Stale commitment rejected in simulation before Raydium invocation, while ordinary control simulation succeeded. The pool change was caused by the first guarded swap, not an independent adversarial transaction in this run. No failed guarded transaction broadcast or rollback evidence. No live MEV, independent witnesses, public deployment, reproducible independent build, or real funds."
+}
