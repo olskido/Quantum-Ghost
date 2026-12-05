@@ -6,3 +6,4 @@ export * from './journal.js';
 export * from './execution.js';
 export * from './witness.js';
 export * from './settlement.js';
+export * from './lookup.js';
