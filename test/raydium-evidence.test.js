@@ -57,3 +57,11 @@ test('ledger fetch uses finalized read-only RPC and rejects missing records',asy
  assert.equal((await fetchRaydiumLedger(f.bytes,f.approval,f.policy,{call,expectedGenesisHash:genesis})).output,91n);
  await assert.rejects(fetchRaydiumLedger(f.bytes,f.approval,f.policy,{call:async m=>m==='getGenesisHash'?genesis:null,expectedGenesisHash:genesis}),/status/);
 });
+
+test('opt-in commitment comes from the verified coherent finalized account snapshot',async()=>{
+ const f=fixture(),r=snapshot(f.policy);for(const row of r.value.slice(0,9))row.lamports=3000000;
+ const run=s=>verifyRaydiumAccounts(f.policy,{call:rpc(s),expectedGenesisHash:genesis,minContextSlot:100,nowSeconds:100,includeStateCommitment:true});
+ const a=await run(r);assert.match(a.stateRoot,/^[0-9a-f]{64}$/);
+ const changed=mutate(r,5,b=>b.writeBigUInt64LE(1001n,64));assert.notEqual((await run(changed)).stateRoot,a.stateRoot);
+ const bad=structuredClone(r);delete bad.value[0].lamports;await assert.rejects(run(bad),/lamports/);
+});
