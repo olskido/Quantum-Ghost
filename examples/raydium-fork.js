@@ -14,6 +14,7 @@ import {keyFingerprint} from '../src/ticket.js';
 import {prepareSettlementOrder,SettlementJournal} from '../src/settlement.js';
 import {fetchPublicFixture,pubkey,syntheticTokenAccount,buildRaydiumFixtureSwap,USDC,WSOL} from '../src/raydium-fork.js';
 import {RAYDIUM_CPMM} from '../src/raydium.js';
+import {waitForRaydiumProbe} from '../src/program-ready.js';
 const check=(ok,msg)=>{if(!ok)throw Error(msg);};
 check(process.argv.length===3&&process.argv[2]==='--execute-local-fork','Usage: npm run rehearse:raydium -- --execute-local-fork');
 check(typeof c.encapsulate==='function'&&typeof c.decapsulate==='function','Node 24 native crypto required');
@@ -21,7 +22,7 @@ const port=8897, url='http://127.0.0.1:8897';
 const available=port=>new Promise(resolve=>{const s=createConnection({host:'127.0.0.1',port});s.once('connect',()=>{s.destroy();resolve(false);});s.once('error',e=>resolve(e.code==='ECONNREFUSED'));s.setTimeout(1000,()=>{s.destroy();resolve(false);});});
 for(const p of [port,port+1,9911,19099])check(await available(p),'Port occupied: '+p+'; no existing validator will be stopped');
 let rpcId=0;
-const methods=new Set(['getGenesisHash','getVersion','getMultipleAccounts','getLatestBlockhash','getFeeForMessage','simulateTransaction','sendTransaction','getSignatureStatuses','getTransaction']);
+const methods=new Set(['getGenesisHash','getVersion','getSlot','getMultipleAccounts','getLatestBlockhash','getFeeForMessage','simulateTransaction','sendTransaction','getSignatureStatuses','getTransaction']);
 const call=async(method,params=[])=>{
  check(methods.has(method),'Local RPC method refused');const id=++rpcId;
  const response=await fetch(url,{method:'POST',redirect:'error',signal:AbortSignal.timeout(10000),headers:{'content-type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id,method,params})});
@@ -47,19 +48,21 @@ try{
  while(Date.now()<deadline){if(childError)throw childError;check(child.exitCode===null&&child.signalCode===null,'Validator exited; inspect '+join(dir,'validator.log'));try{genesis=await call('getGenesisHash');break;}catch{await sleep(500);}}
  check(genesis,'Local validator startup timeout');validateLocalGenesis(genesis,genesis);
  const version=await call('getVersion');
- const latest=(await call('getLatestBlockhash',[{commitment:'finalized'}]))?.value;
- const swap=buildRaydiumFixtureSwap({payer,accounts,blockhash:latest?.blockhash});
- const snapshot=await verifyRaydiumAccounts(swap.policy,{call,expectedGenesisHash:genesis});
- check(snapshot.source===10000000n&&snapshot.destination===0n,'Unexpected synthetic account balances');
- const negative=buildRaydiumFixtureSwap({payer,accounts,blockhash:latest.blockhash,minimumOut:0xffffffffffffffffn});
- const simOptions={encoding:'base64',sigVerify:true,replaceRecentBlockhash:false,commitment:'confirmed'};
- const reject=(await call('simulateTransaction',[negative.bytes.toString('base64'),simOptions]))?.value;
- if(!(reject?.err?.InstructionError?.[0]===2&&reject.err.InstructionError[1]?.Custom===6005)){
-  const details={state:'local-raydium-negative-simulation-failed',validatorVersion:version?.['solana-core'],programSha256:fixture.programSha256,programDeploymentSlot:fixture.programDeploymentSlot,elfFlags:fixture.binary.length>=52?fixture.binary.readUInt32LE(48):null,elfLength:fixture.binary.length,error:reject?.err??null,logs:reject?.logs??[],unitsConsumed:reject?.unitsConsumed??null};
+ console.log('Waiting for finalized bank and Raydium program readiness (simulation only).');
+ const readiness=await waitForRaydiumProbe({call,programId:RAYDIUM_CPMM,assertAlive:()=>check(!childError&&child.exitCode===null&&child.signalCode===null,'Validator stopped during readiness check'),buildNegative:blockhash=>buildRaydiumFixtureSwap({payer,accounts,blockhash,minimumOut:0xffffffffffffffffn})});
+ const reject=readiness.probe;
+ if(readiness.timedOut||!(reject?.err?.InstructionError?.[0]===2&&reject.err.InstructionError[1]?.Custom===6005)){
+  const details={state:'local-raydium-negative-simulation-failed',validatorVersion:version?.['solana-core'],readinessAttempts:readiness.attempts,readinessFinalizedSlot:readiness.slot,readinessTimedOut:readiness.timedOut,programSha256:fixture.programSha256,programDeploymentSlot:fixture.programDeploymentSlot,elfFlags:fixture.binary.length>=52?fixture.binary.readUInt32LE(48):null,elfLength:fixture.binary.length,error:reject?.err??null,logs:reject?.logs??[],unitsConsumed:reject?.unitsConsumed??null};
   writeFileSync(join(dir,'failure.json'),JSON.stringify(details,null,2)+'\n',{mode:0o600});
   console.error(JSON.stringify(details,null,2));
   throw Error('Expected actual Raydium slippage rejection; diagnostic evidence saved to '+join(dir,'failure.json')+'; inspect validator.log');
  }
+ console.log('Raydium slippage rejection verified at finalized bank '+readiness.slot+' after '+readiness.attempts+' readiness checks.');
+ const latest=(await call('getLatestBlockhash',[{commitment:'finalized',minContextSlot:readiness.slot}]))?.value;
+ const swap=buildRaydiumFixtureSwap({payer,accounts,blockhash:latest?.blockhash});
+ const snapshot=await verifyRaydiumAccounts(swap.policy,{call,expectedGenesisHash:genesis,minContextSlot:readiness.slot});
+ check(snapshot.source===10000000n&&snapshot.destination===0n,'Unexpected synthetic account balances');
+ const simOptions={encoding:'base64',sigVerify:true,replaceRecentBlockhash:false,commitment:'confirmed',minContextSlot:readiness.slot};
  const sender=c.generateKeyPairSync('ml-dsa-65'),authority=c.generateKeyPairSync('ml-dsa-65'),keys=Array.from({length:4},()=>c.generateKeyPairSync('ml-dsa-65')),pubs=keys.map(k=>k.publicKey),senderId=keyFingerprint(sender.publicKey);
  const issuedAt=Date.now(),scope={network:'localnet',audience:witnessAudience(pubs),epoch:c.randomBytes(16).toString('hex'),cutoff:issuedAt+4000,maxOrders:1,authority:keyFingerprint(authority.publicKey)};
  const resolveSender=id=>id===senderId?sender.publicKey:null;
