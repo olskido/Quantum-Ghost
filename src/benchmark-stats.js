@@ -28,3 +28,9 @@ export function summarizeStateSurvival(samples,horizons=[2000,4000,8000],maxOver
  });
  return {samples:samples.length,distinctFinalizedSlots:distinct.length,rootChangesObserved:distinct.filter((s,i)=>i>0&&s.root!==distinct[i-1].root).length,elapsedMs:round(samples.at(-1).elapsedMs-samples[0].elapsedMs),windows};
 }
+/** Compare actual admission work against hypothetical cutoff budgets (not live deadline tests). */
+export function summarizeAdmissionBudgets(samples,budgets=[1000,2000,4000]){
+ const timings=summarizeTimings(samples);
+ check(Array.isArray(budgets)&&budgets.length>0&&budgets.length<=10&&budgets.every(n=>uint(n)&&n>0),'Invalid admission budgets');
+ return {timings,budgets:budgets.map(budgetMs=>{const within=samples.filter(n=>n<budgetMs).length;return {budgetMs,within,missed:samples.length-within,withinPct:round(100*within/samples.length)};})};
+}
