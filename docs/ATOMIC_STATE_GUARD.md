@@ -1,6 +1,6 @@
 # Atomic Raydium state guard — research prototype
 
-Status: draft program source, not compiled or deployed. No custody, PDA vault, token authority or CPI. Existing three-instruction Raydium SDK route is unchanged. This prototype is deliberately opt-in and must not be used for real funds.
+Status: owner-reported successful SBF compilation; local execution integration added but not yet tested on a validator. Not deployed to a public network. No custody, PDA vault, token authority or CPI. Existing three-instruction Raydium SDK route is unchanged by default. This prototype is deliberately opt-in and must not be used for real funds.
 
 ## Guarantee under test
 
@@ -26,3 +26,26 @@ The JavaScript helper in src/state-commitment.js passed two unit tests in Node 2
 The prototype is intentionally not a new DEX and does not require custody or new liquidity. A genuinely protected batch venue would require a separate design and liquidity decision. This is a narrower practical guard for the existing public DEX route.
 
 References: https://solana.com/docs/core/instructions/instruction-introspection ; https://solana.com/developers/docs/core/transactions ; https://docs.rs/solana-program/2.3.0/solana_program/
+
+## Owner compilation acceptance and v0.10 rehearsal
+
+The owner supplied successful optimized release compilation output for ghost-state-guard v0.1.0 from the unchanged Rust source at 308e0cb. Their active cargo-build-sbf is Solana 2.3.0 (default tools v1.48 / Rust 1.84.1); selecting --tools-version v1.57 fixed the Edition 2024 dependency issue. Build finished in 55.67 seconds, with two entrypoint macro unexpected_cfgs warnings and no compilation errors. Binary hash and generated Cargo.lock have not yet been supplied; this is owner terminal evidence rather than an independent reproducible build.
+
+v0.10 adds an explicit guarded fixture mode with a random local-only program ID, hash-checked locally compiled ELF, a finalized state commitment from the verified pool/config/vault snapshot, independently checked signed instruction sequence and root, native witnessed order settlement, and finalized swap balance reconciliation. After the first successful guarded swap changes the pool, a newly signed test-only simulation with the old root must fail at Ghost instruction index 2 with custom code 1 and no Raydium invocation. An ordinary swap with the same new blockhash and minimum must simulate successfully against the changed state to isolate the guard's effect. No stale test is submitted or re-signing of the reserved order is allowed. This is the initial atomic guard verification, not the separate independently competing trade/failed-transaction rollback gate. No mainnet sends, deployments or real money.
+
+Run from the owner repository with the same Agave 4.4.1 local validator and Node 24:
+
+```sh
+git pull --ff-only
+nvm use 24
+export PATH="$HOME/qg-tools/agave-4.4.1/solana-release/bin:$PATH"
+npm run check
+npm test
+export QG_GUARD_ELF="$PWD/programs/state-guard/target/deploy/ghost_state_guard.so"
+test -f "$QG_GUARD_ELF"
+export QG_GUARD_SHA256="$(sha256sum "$QG_GUARD_ELF" | cut -d' ' -f1)"
+sha256sum "$QG_GUARD_ELF" programs/state-guard/Cargo.lock
+npm run rehearse:state-guard
+```
+
+The two added SDK regression tests and the complete new rehearsal have not yet been executed by the owner; expected native total 58 tests, 57 pass and one expected skip. The assistant verified the documented commitment vector independently via Python SHA-256, not the complete SDK or SBF execution. Generated target directories (including keypairs) are ignored; retain the lockfile for a reproducible build and never upload keypairs. Success state local-state-guard-verified requires exact finalized guarded swap, changed commitment, stale guard rejection, successful ordinary control simulation. Failures leave local logs and simulation diagnostics. Mainnet execution and security claims remain gated.
