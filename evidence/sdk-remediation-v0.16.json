@@ -1,0 +1,16 @@
+{
+  "source": "Owner supplied native test summary in chat; assistant did not independently execute full suite",
+  "sourceCommit": "5160f878f20a71f8046f9625a7131b2ebff2d860",
+  "sdkVersion": "0.16.0-alpha.0",
+  "tests": {
+    "total": 76,
+    "passed": 75,
+    "failed": 0,
+    "cancelled": 0,
+    "skipped": 1,
+    "todo": 0,
+    "durationMs": 6271.759241
+  },
+  "state": "owner-reported-native-regression-pass",
+  "limitations": "Original independent reviewer equivocation PoC adapted to v2 not yet run; package contents, pinned rebuild helper and reviewer acceptance pending. Exact individual test names and runtime version not included in this terminal summary; suite count matches expected native results. No production approval or publication."
+}
