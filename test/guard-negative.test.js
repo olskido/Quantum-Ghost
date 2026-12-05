@@ -22,6 +22,6 @@ test('negative probe requires guard-specific failure before any Raydium invocati
  const id='local';const logs=['Program local invoke [1]','Program local failed: custom program error: 0x1'];const r={err:{InstructionError:[2,{Custom:1}]},logs};
  assert.equal(verifyNegativeGuardProbe(r,id,{wrongRoot:true}),true);
  assert.equal(verifyNegativeGuardProbe({...r,err:{InstructionError:[2,'InvalidAccountData']}},id),true);
- for(const bad of [{...r,err:null},{...r,err:{InstructionError:[3,{Custom:1}]}},{...r,logs:[]},{...r,logs:[...logs,'Program CPMMoo8L3F4NbTegBCKVNunggL7H1ZpdTHKxQB1C invoke [1]']}])assert.throws(()=>verifyNegativeGuardProbe(bad,id,{wrongRoot:true}));
+ for(const bad of [{...r,err:null},{...r,err:{InstructionError:[3,{Custom:1}]}},{...r,logs:[]},{...r,logs:[...logs,'Program CPMMoo8L3F4NbTegBCKVNunggL7H1ZpdTHKxQB5qKP1C invoke [1]']}])assert.throws(()=>verifyNegativeGuardProbe(bad,id,{wrongRoot:true}));
  assert.throws(()=>verifyNegativeGuardProbe({...r,err:{InstructionError:[2,'ComputationalBudgetExceeded']}},id));
 });
