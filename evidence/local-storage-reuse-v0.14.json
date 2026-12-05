@@ -1,0 +1,71 @@
+{
+  "source": "Owner terminal output; not independently executed",
+  "sourceCommit": "5d243a6f819225baabde95c34fe8a7191f4675d8",
+  "sdkVersion": "0.14.0-alpha.0",
+  "tests": {
+    "total": 70,
+    "passed": 69,
+    "failed": 0,
+    "skipped": 1,
+    "durationMs": 3439.01263
+  },
+  "benchmark": {
+    "state": "local-crypto-benchmark-complete",
+    "node": "v24.23.0",
+    "cpu": "Intel(R) Core(TM) i7-8550U CPU @ 1.80GHz",
+    "clockMode": "controlled-test-clock-no-real-cutoff-wait",
+    "sharedSetupMs": 324.002,
+    "groups": [
+      {
+        "storageMode": "cold-all-databases",
+        "ordersPerBatch": 1,
+        "samples": 12,
+        "activeWorkMedianMs": 713.024,
+        "activeWorkMaxMs": 1070.638,
+        "databaseSetupMedianMs": 476.169,
+        "admissionMedianMs": 522.45,
+        "admissionWithin1000ms": 12
+      },
+      {
+        "storageMode": "reused-witness-and-settlement",
+        "ordersPerBatch": 1,
+        "samples": 12,
+        "activeWorkMedianMs": 345.244,
+        "activeWorkMaxMs": 734.51,
+        "databaseSetupMedianMs": 115.847,
+        "admissionMedianMs": 160.461,
+        "admissionWithin1000ms": 12
+      },
+      {
+        "storageMode": "cold-all-databases",
+        "ordersPerBatch": 4,
+        "samples": 6,
+        "activeWorkMedianMs": 863.324,
+        "activeWorkMaxMs": 1511.835,
+        "databaseSetupMedianMs": 473.219,
+        "admissionMedianMs": 599.332,
+        "admissionWithin1000ms": 5
+      },
+      {
+        "storageMode": "reused-witness-and-settlement",
+        "ordersPerBatch": 4,
+        "samples": 6,
+        "activeWorkMedianMs": 543.409,
+        "activeWorkMaxMs": 591.106,
+        "databaseSetupMedianMs": 104.703,
+        "admissionMedianMs": 275.571,
+        "admissionWithin1000ms": 6
+      }
+    ],
+    "networkRequests": 0,
+    "submittedTransactions": 0,
+    "realFunds": false,
+    "mevProtectionDemonstrated": false
+  },
+  "lockfile": {
+    "ownerSha256": "1df9ad83532c70081c186b666b340e02a21136c021af06b56d21bcdafc49b2d1",
+    "commitSucceeded": false,
+    "reason": "Local Git author identity not configured"
+  },
+  "limitations": "Median and max summary from small sequential synthetic batches on one machine, controlled clock, no network or production throughput inference. No independent reproducible build or active-market result."
+}
