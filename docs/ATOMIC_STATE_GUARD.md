@@ -49,3 +49,22 @@ npm run rehearse:state-guard
 ```
 
 The two added SDK regression tests and the complete new rehearsal have not yet been executed by the owner; expected native total 58 tests, 57 pass and one expected skip. The assistant verified the documented commitment vector independently via Python SHA-256, not the complete SDK or SBF execution. Generated target directories (including keypairs) are ignored; retain the lockfile for a reproducible build and never upload keypairs. Success state local-state-guard-verified requires exact finalized guarded swap, changed commitment, stale guard rejection, successful ordinary control simulation. Failures leave local logs and simulation diagnostics. Mainnet execution and security claims remain gated.
+
+## v0.10 accepted local evidence; v0.11 independent rollback gate
+
+Owner terminal at d2a5ac9 confirmed 57 pass, zero failures, one expected skip, and a successful guarded swap with stale-state simulation rejection and successful ordinary control. See evidence/local-state-guard-v0.10.json (recorded at 776e5d9). Guarded transaction 747 bytes; 31,353 simulated compute units; actual local swap 1 synthetic USDC to 0.017210034 local wSOL. ELF SHA-256 70fda69201b04353fc312badc72da885581a19df01f6aba3d01bf00c0ff78702; Cargo.lock SHA-256 1df9ad83532c70081c186b666b340e02a21136c021af06b56d21bcdafc49b2d1. Lockfile contents and reproducible build remain pending. Stale commitment was caused by the successful guarded swap, not an independent trade, and the rejected simulation was never submitted.
+
+v0.11 adds a separate explicit local challenge. Before interference, the exact reserved witnessed guarded transaction must simulate successfully. A different freshly generated synthetic payer executes a fixed 1 test-USDC trade and finalizes. The committed pool state must change while the original user's source/destination amounts remain unchanged. A plain control with the same input/minimum must still simulate successfully; the original reserved bytes must fail at Ghost instruction index 2, custom error 1, before Raydium. Only then does the isolated negative-test branch deliberately send those exact original bytes once using skipPreflight:true and maxRetries:0. This is necessary to obtain finalized failed-transaction evidence, not a normal production submission option. No replacement, re-signing or retry. Dedicated loopback RPC and pinned local genesis only. Both synthetic payers receive bounded 1 test SOL; the oversized genesis mint goes to an unrelated fresh address to avoid unsafe JSON integer precision when verifying fees. The failed transaction must finalize with exact original bytes, unchanged non-payer lamport balances, only the expected fee debited from the payer, unchanged pool commitment and unchanged four relevant token balances in finalized snapshots. No real funds, no public sends. No Rust changes or rebuild required. Three new pure verifier tests passed on Node 22.16.0; the tested source and test Git blob hashes were verified identical. Full Node 24 and actual local validator challenge pending, expected 60 pass and one expected skip. Any failure, expired blockhash, unexpected simulation outcome or insufficient evidence must stop the challenge.
+
+Run:
+```sh
+cd ~/Quantum-Ghost
+git pull --ff-only
+nvm use 24
+export PATH="$HOME/qg-tools/agave-4.4.1/solana-release/bin:$PATH"
+export QG_GUARD_ELF="$PWD/programs/state-guard/target/deploy/ghost_state_guard.so"
+export QG_GUARD_SHA256=70fda69201b04353fc312badc72da885581a19df01f6aba3d01bf00c0ff78702
+npm run check && npm test && npm run challenge:guard
+```
+
+Acceptance state local-guard-rollback-verified. This is independent pool-state interference with a scheduled local test and finalized fee-only rejection, not a live searcher or complete sandwich-resistance test. Still pending: actual adversarial rollback evidence, broader malicious substitution tests on-chain, realistic rejection/latency benchmark, immutable deployment policy and independent review. Guard does not enforce global FIFO or prevent outsiders from directly trading on Raydium. See official sendTransaction docs https://solana.com/docs/rpc/http/sendtransaction .
