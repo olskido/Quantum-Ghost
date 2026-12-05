@@ -65,6 +65,7 @@ async function confirm(call,signature){
  */
 export async function rehearseLocal({expectedGenesis,executeLocal=false,call=localRpc()}={}){
  assert(executeLocal===true,'Explicit local execution opt-in required');
+ assert(typeof c.encapsulate==='function'&&typeof c.decapsulate==='function','Node 24 native post-quantum crypto required');
  validateLocalGenesis(expectedGenesis,await call('getGenesisHash'));
  const version=await call('getVersion');
  const payer=c.generateKeyPairSync('ed25519'),recipient=c.generateKeyPairSync('ed25519');
@@ -81,7 +82,7 @@ export async function rehearseLocal({expectedGenesis,executeLocal=false,call=loc
   const sender=c.generateKeyPairSync('ml-dsa-65'),authority=c.generateKeyPairSync('ml-dsa-65');
   const keys=Array.from({length:4},()=>c.generateKeyPairSync('ml-dsa-65')),pubs=keys.map(k=>k.publicKey);
   const senderId=keyFingerprint(sender.publicKey);
-  const issuedAt=Date.now(),scope={network:'localnet',audience:witnessAudience(pubs),epoch:c.randomBytes(16).toString('hex'),cutoff:issuedAt+1000,maxOrders:1,authority:keyFingerprint(authority.publicKey)};
+  const issuedAt=Date.now(),scope={network:'localnet',audience:witnessAudience(pubs),epoch:c.randomBytes(16).toString('hex'),cutoff:issuedAt+4000,maxOrders:1,authority:keyFingerprint(authority.publicKey)};
   const resolveSender=id=>id===senderId?sender.publicKey:null;
   const journal=new GhostJournal(':memory:',{scope,authorityPrivateKey:authority.privateKey,resolveSender});resources.push(journal);
   const order=prepareSettlementOrder(transfer.bytes,transfer.approval,sender.privateKey,{scope,witnessPublicKeys:pubs,issuedAt,expiresAt:issuedAt+60000});
