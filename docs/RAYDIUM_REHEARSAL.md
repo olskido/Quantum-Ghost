@@ -35,3 +35,7 @@ The rehearsal deliberately stops before claiming live anti-MEV protection. There
 - https://github.com/raydium-io/raydium-cp-swap/blob/master/programs/cp-swap/src/error.rs
 - https://solana.com/developers/docs/rpc/http/getmultipleaccounts
 - https://docs.anza.xyz/cli/examples/test-validator
+
+## Owner v0.8 result and blocker
+
+Owner terminal evidence at b93eca5: Node 24.23.0, 43 passes, zero failures, one expected skip. The public snapshot fetch and dedicated Agave 2.3.0 validator startup succeeded. The negative swap simulation returned InstructionError [2, UnsupportedProgramId], not the required Raydium custom error 6005. No positive swap submission occurred. Root cause is not yet established: inspect local cpmm.so ELF flags and validator logs before changing runtime or fixture. In Agave v2.3.0 both --bpf-program and --upgradeable-program select the upgradeable loader, so changing that flag alone is not a demonstrated fix. The runner now records failure.json containing simulation logs and ELF metadata without relaxing any execution gate.
