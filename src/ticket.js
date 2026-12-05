@@ -1,6 +1,10 @@
 import * as c from 'node:crypto';
 const hex64=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
 const domain='QG/TICKET/1';
+export function scopeFingerprint(s){
+  if(!s||!['localnet','devnet','mainnet-beta'].includes(s.network)||!hex64(s.audience)||!hex64(s.authority)||typeof s.epoch!=='string'||!/^[a-zA-Z0-9_-]{1,64}$/.test(s.epoch)||!Number.isSafeInteger(s.cutoff)||s.cutoff<0||!Number.isSafeInteger(s.maxOrders)||s.maxOrders<1||s.maxOrders>10000)throw Error('Invalid scope');
+  return digest(canonical(['QG/SCOPE/1',s.network,s.audience,s.epoch,s.cutoff,s.maxOrders,s.authority]));
+}
 export const digest=bytes=>c.createHash('sha256').update(bytes).digest('hex');
 export const canonical=values=>Buffer.from(JSON.stringify(values),'utf8');
 export function keyFingerprint(key){
@@ -28,27 +32,27 @@ export function envelopeDigest(e){
   return digest(canonical([e.suite,e.kid,e.kem,e.iv,e.ciphertext,e.tag]));
 }
 function validateHeader(h){
-  exact(h,['version','network','audience','epoch','sender','algorithm','nonce','issuedAt','expiresAt','envelopeHash']);
-  if(h.version!==1||!['localnet','devnet','mainnet-beta'].includes(h.network)||!hex64(h.audience)||!hex64(h.sender)||!hex64(h.nonce)||!hex64(h.envelopeHash)||!['ed25519','ml-dsa-65'].includes(h.algorithm)||typeof h.epoch!=='string'||!/^[a-zA-Z0-9_-]{1,64}$/.test(h.epoch))throw Error('Invalid ticket header');
+  exact(h,['version','scopeHash','network','audience','epoch','sender','algorithm','nonce','issuedAt','expiresAt','envelopeHash']);
+  if(h.version!==1||!hex64(h.scopeHash)||!['localnet','devnet','mainnet-beta'].includes(h.network)||!hex64(h.audience)||!hex64(h.sender)||!hex64(h.nonce)||!hex64(h.envelopeHash)||!['ed25519','ml-dsa-65'].includes(h.algorithm)||typeof h.epoch!=='string'||!/^[a-zA-Z0-9_-]{1,64}$/.test(h.epoch))throw Error('Invalid ticket header');
   if(!Number.isSafeInteger(h.issuedAt)||h.issuedAt<0||!Number.isSafeInteger(h.expiresAt)||h.expiresAt<=h.issuedAt||h.expiresAt-h.issuedAt>120000)throw Error('Invalid ticket lifetime');
 }
 export function ticketBytes(h){
   validateHeader(h);
-  return canonical([domain,h.version,h.network,h.audience,h.epoch,h.sender,h.algorithm,h.nonce,h.issuedAt,h.expiresAt,h.envelopeHash]);
+  return canonical([domain,h.version,h.scopeHash,h.network,h.audience,h.epoch,h.sender,h.algorithm,h.nonce,h.issuedAt,h.expiresAt,h.envelopeHash]);
 }
-export function createTicket(envelope,privateKey,{network,epoch,issuedAt=Date.now(),expiresAt=issuedAt+60000,nonce=c.randomBytes(32).toString('hex')}={}){
+export function createTicket(envelope,privateKey,{scope,issuedAt=Date.now(),expiresAt=issuedAt+60000,nonce=c.randomBytes(32).toString('hex')}={}){
   const algorithm=signingType(privateKey,'private');
-  const header={version:1,network,audience:envelope.kid,epoch,sender:keyFingerprint(privateKey),algorithm,nonce,issuedAt,expiresAt,envelopeHash:envelopeDigest(envelope)};
+  const header={version:1,scopeHash:scopeFingerprint(scope),network:scope.network,audience:scope.audience,epoch:scope.epoch,sender:keyFingerprint(privateKey),algorithm,nonce,issuedAt,expiresAt,envelopeHash:envelopeDigest(envelope)};
   const signature=c.sign(null,ticketBytes(header),privateKey).toString('base64');
   return {header,signature,envelope:structuredClone(envelope)};
 }
-export function verifyTicket(ticket,publicKey,{network,audience,epoch,now=Date.now(),allowExpired=false}={}){
+export function verifyTicket(ticket,publicKey,{scope,now=Date.now()}={}){
   exact(ticket,['header','signature','envelope']);
   const h=ticket.header,bytes=ticketBytes(h);
   if(signingType(publicKey,'public')!==h.algorithm||keyFingerprint(publicKey)!==h.sender)throw Error('Sender key mismatch');
-  if(h.network!==network||h.audience!==audience||h.epoch!==epoch||ticket.envelope?.kid!==audience)throw Error('Ticket scope mismatch');
+  if(h.scopeHash!==scopeFingerprint(scope)||h.network!==scope.network||h.audience!==scope.audience||h.epoch!==scope.epoch)throw Error('Ticket scope mismatch');
   if(h.envelopeHash!==envelopeDigest(ticket.envelope))throw Error('Envelope commitment mismatch');
-  if(!Number.isSafeInteger(now)||now<0||h.issuedAt>now+2000||(!allowExpired&&h.expiresAt<=now))throw Error('Ticket not current');
+  if(!Number.isSafeInteger(now)||now<0||h.issuedAt>now+2000||h.expiresAt<=now)throw Error('Ticket not current');
   const sig=decode(ticket.signature,h.algorithm==='ed25519'?64:3309);
   if(!c.verify(null,bytes,publicKey,sig))throw Error('Invalid ticket signature');
   return digest(canonical([domain,digest(bytes),ticket.signature]));
