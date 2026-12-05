@@ -1,7 +1,8 @@
 import {createHash} from 'node:crypto';
 import {base58} from './guard.js';
 import {decodeAddress} from './lookup.js';
-import {guardRaydiumSwap,RAYDIUM_CPMM,SPL_TOKEN} from './raydium.js';
+import {guardRaydiumSwap,guardRaydiumStateSwap,RAYDIUM_CPMM,SPL_TOKEN} from './raydium.js';
+import {stateCommitment} from './state-commitment.js';
 export const CPMM_AUTHORITY='GpMZbSM2GgvTKHJirzeGfMFoaZ8UR2X7F4v8vHTvxFbL';
 const disc=name=>createHash('sha256').update('account:'+name).digest().subarray(0,8);
 const check=(ok,msg)=>{if(!ok)throw Error(msg);};
@@ -16,7 +17,7 @@ function anchor(account,name,length){const b=data(account,RAYDIUM_CPMM,length);c
 function token(account,mint,owner){const b=data(account,SPL_TOKEN,165);check(key(b,0)===mint&&key(b,32)===owner&&b[108]===1,'Token account mint, authority or state mismatch');return b.readBigUInt64LE(64);}
 function mint(account){const b=data(account,SPL_TOKEN,82);check(b[45]===1,'Uninitialized mint');return b[44];}
 /** Read-only, independently pinned account roles. RPC data is trusted, not a state proof. */
-export async function verifyRaydiumAccounts(policy,{call,expectedGenesisHash,minContextSlot=0,nowSeconds=Math.floor(Date.now()/1000)}={}){
+export async function verifyRaydiumAccounts(policy,{call,expectedGenesisHash,minContextSlot=0,includeStateCommitment=false,nowSeconds=Math.floor(Date.now()/1000)}={}){
  check(typeof call==='function'&&typeof expectedGenesisHash==='string'&&uint(minContextSlot)&&uint(nowSeconds),'Invalid snapshot options');
  decodeAddress(expectedGenesisHash);const a=policy?.accounts;check(a&&a.authority===CPMM_AUTHORITY&&a.inputTokenProgram===SPL_TOKEN&&a.outputTokenProgram===SPL_TOKEN,'Unsupported authority or token program');
  const roles=['pool','ammConfig','observation','source','destination','inputVault','outputVault','inputMint','outputMint'];const addresses=roles.map(r=>a[r]);addresses.forEach(decodeAddress);decodeAddress(a.payer);check(new Set(addresses).size===addresses.length,'Duplicate account roles');
@@ -35,11 +36,12 @@ export async function verifyRaydiumAccounts(policy,{call,expectedGenesisHash,min
  check(mint(accounts.inputMint)===pool[forward?331:332]&&mint(accounts.outputMint)===pool[forward?332:331],'Mint decimals mismatch');
  const source=token(accounts.source,a.inputMint,a.payer),destination=token(accounts.destination,a.outputMint,a.payer),inputVault=token(accounts.inputVault,a.inputMint,a.authority),outputVault=token(accounts.outputVault,a.outputMint,a.authority);
  check(typeof policy.amountIn==='bigint'&&policy.amountIn>0n&&source>=policy.amountIn&&inputVault>0n&&outputVault>0n,'Insufficient source or empty pool');
- return {state:'rpc-snapshot-checked-not-executed',slot:res.context.slot,genesisHash:expectedGenesisHash,source,destination,inputVault,outputVault};
+ const stateRoot=includeStateCommitment?stateCommitment(['ammConfig','pool','inputVault','outputVault'].map(role=>{const row=accounts[role];check(uint(row.lamports),'Invalid state account lamports');return {address:decodeAddress(a[role]),owner:decodeAddress(row.owner),lamports:BigInt(row.lamports),data:Buffer.from(row.data[0],'base64')};})).toString('hex'):undefined;
+ return {state:'rpc-snapshot-checked-not-executed',slot:res.context.slot,genesisHash:expectedGenesisHash,source,destination,inputVault,outputVault,...(includeStateCommitment?{stateRoot}:{})};
 }
 /** Verify finalized RPC evidence against exact approved signed bytes. No send path. */
-export function verifyRaydiumLedger(record,bytes,approval,policy){
- const checked=guardRaydiumSwap(bytes,approval,policy),tx=checked.transaction,a=policy.accounts;
+export function verifyRaydiumLedger(record,bytes,approval,policy,{guarded=false}={}){
+ const checked=(guarded===true?guardRaydiumStateSwap:guardRaydiumSwap)(bytes,approval,policy),tx=checked.transaction,a=policy.accounts;
  check(record&&uint(record.slot)&&record.meta?.err===null&&Array.isArray(record.transaction)&&record.transaction[1]==='base64'&&record.transaction[0]===Buffer.from(bytes).toString('base64'),'Finalized swap bytes or status mismatch');
  const meta=record.meta;check(uint(meta.fee),'Invalid finalized fee');
  const read=(list,role,mintAddress,owner)=>{
