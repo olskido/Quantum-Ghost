@@ -1,14 +1,16 @@
 import {createHash} from 'node:crypto';
 import {setTimeout as sleep} from 'node:timers/promises';
 import {decodeAddress} from '../src/lookup.js';
-import {mainnetReadOnly,poolRoles,DEMO_POOL} from '../src/raydium-fork.js';
+import {mainnetReadOnly,DEMO_POOL} from '../src/raydium-fork.js';
+import {readOnlyPoolRoles} from '../src/pool-observation.js';
 import {RAYDIUM_CPMM,SPL_TOKEN} from '../src/raydium.js';
 import {stateCommitment} from '../src/state-commitment.js';
 import {summarizeStateSurvival,summarizeTimings} from '../src/benchmark-stats.js';
 const check=(ok,msg)=>{if(!ok)throw Error(msg);};
 const uint=n=>Number.isSafeInteger(n)&&n>=0;
 const disc=name=>createHash('sha256').update('account:'+name).digest().subarray(0,8);
-check(process.argv.length===2,'Read-only benchmark takes no external inputs');
+check(process.argv.length===2||(process.argv.length===3&&typeof process.argv[2]==='string'),'Usage: bench:pool [CPMM pool address]');
+const pool=process.argv[2]??DEMO_POOL;decodeAddress(pool);
 const call=mainnetReadOnly(),genesis=await call('getGenesisHash');
 check(typeof genesis==='string'&&genesis.startsWith('5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp'),'Unexpected public genesis');
 const read=async(addresses,minContextSlot=0)=>{
@@ -16,11 +18,11 @@ const read=async(addresses,minContextSlot=0)=>{
  check(uint(r?.context?.slot)&&r.context.slot>=minContextSlot&&Array.isArray(r.value)&&r.value.length===addresses.length&&r.value.every(Boolean),'Incomplete finalized snapshot');
  return r;
 };
-const first=await read([DEMO_POOL]),roles=poolRoles(first.value[0]);
+const first=await read([pool]),roles=readOnlyPoolRoles(first.value[0],pool);
 const addresses=[roles.ammConfig,roles.pool,roles.inputVault,roles.outputVault];
 check(new Set(addresses).size===4,'Duplicate commitment accounts');
 const rows=(result)=>{
- check(JSON.stringify(poolRoles(result.value[1]))===JSON.stringify(roles),'Pool roles changed during sample');
+ check(JSON.stringify(readOnlyPoolRoles(result.value[1],pool))===JSON.stringify(roles),'Pool roles changed during sample');
  return result.value.map((a,i)=>{
   check(a.owner===(i<2?RAYDIUM_CPMM:SPL_TOKEN)&&a.executable===false&&uint(a.lamports)&&Array.isArray(a.data)&&a.data[1]==='base64'&&typeof a.data[0]==='string'&&a.data[0].length<=87384,'Unexpected commitment account');
   const b=Buffer.from(a.data[0],'base64');check(b.length>0&&b.length<=65536&&b.toString('base64')===a.data[0],'Invalid account bytes');
@@ -31,7 +33,7 @@ const rows=(result)=>{
 };
 const samples=[],intervalMs=2000,target=24,start=performance.now();
 let minSlot=first.context.slot,failure=null;
-console.log('Sampling a single public Raydium pool; 24 sequential finalized snapshots, at least 2s between requests. No signing or sends.');
+console.log('Sampling public Raydium CPMM pool '+pool+'; 24 sequential finalized snapshots, at least 2s between requests. No signing or sends.');
 try{
  for(let i=0;i<target;i++){
   if(i)await sleep(intervalMs);
@@ -43,4 +45,4 @@ try{
 }catch(e){failure=e instanceof Error?e.message:'Snapshot error';process.exitCode=1;}
 let summary=null;
 try{if(samples.length>=2)summary=summarizeStateSurvival(samples);}catch(e){failure=e.message;process.exitCode=1;}
-console.log(JSON.stringify({state:failure?'public-pool-benchmark-incomplete':'public-pool-benchmark-complete',pool:DEMO_POOL,genesis,commitment:'finalized',targetSamples:target,minDelayBetweenRequestsMs:intervalMs,horizonsMs:[2000,4000,8000],summary,rpcTiming:samples.length?summarizeTimings(samples.map(s=>s.rpcMs)):null,samples,error:failure,readOnly:true,signedTransactions:0,submittedTransactions:0,realFunds:false,mevProtectionDemonstrated:false,limitations:'One pool, overlapping windows, finalized snapshots only, changes between samples may be missed, not a live landing or rejection probability.'},null,2));
+console.log(JSON.stringify({state:failure?'public-pool-benchmark-incomplete':'public-pool-benchmark-complete',pool,mints:[roles.inputMint,roles.outputMint],genesis,commitment:'finalized',targetSamples:target,minDelayBetweenRequestsMs:intervalMs,horizonsMs:[2000,4000,8000],summary,rpcTiming:samples.length?summarizeTimings(samples.map(s=>s.rpcMs)):null,samples,error:failure,readOnly:true,signedTransactions:0,submittedTransactions:0,realFunds:false,mevProtectionDemonstrated:false,limitations:'One pool, overlapping windows, finalized snapshots only, changes between samples may be missed, not a live landing or rejection probability.'},null,2));
