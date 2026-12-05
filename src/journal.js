@@ -1,10 +1,9 @@
 import {DatabaseSync} from 'node:sqlite';
 import * as c from 'node:crypto';
-import {canonical,digest,keyFingerprint,verifyTicket} from './ticket.js';
+import {canonical,digest,keyFingerprint,verifyTicket,scopeFingerprint} from './ticket.js';
 
 const ZERO='0'.repeat(64), hex=x=>typeof x==='string'&&/^[0-9a-f]{64}$/.test(x);
 const integer=x=>Number.isSafeInteger(x)&&x>=0;
-const scopeBytes=s=>canonical(['QG/SCOPE/1',s.network,s.audience,s.epoch,s.cutoff,s.maxOrders,s.authority]);
 function validateScope(s){
  if(!s||!['localnet','devnet','mainnet-beta'].includes(s.network)||!hex(s.audience)||typeof s.epoch!=='string'||!/^[a-zA-Z0-9_-]{1,64}$/.test(s.epoch)||!integer(s.cutoff)||!integer(s.maxOrders)||s.maxOrders<1||s.maxOrders>10000||!hex(s.authority))throw Error('Invalid journal scope');
 }
@@ -31,7 +30,7 @@ function checkReceipt(r,scopeHash,scope,key,seq,prev){
 export function verifyBatch(scope,batch,receipts,authorityPublicKey,ownReceipt){
  validateScope(scope);keyCheck(authorityPublicKey,'public');
  if(keyFingerprint(authorityPublicKey)!==scope.authority)throw Error('Wrong authority');
- const scopeHash=digest(scopeBytes(scope));
+ const scopeHash=scopeFingerprint(scope);
  if(!batch||batch.scopeHash!==scopeHash||!Array.isArray(receipts)||receipts.length>scope.maxOrders||batch.count!==receipts.length||!integer(batch.frozenAt)||batch.frozenAt<scope.cutoff)throw Error('Invalid batch');
  verifySignature(authorityPublicKey,batchBytes(batch),batch.signature);
  let prev=ZERO;const seen=new Set();let previousTime=0;
@@ -54,7 +53,7 @@ export class GhostJournal{
  constructor(path,{scope,authorityPrivateKey,resolveSender,clock=Date.now}={}){
   keyCheck(authorityPrivateKey,'private');validateScope(scope);
   if(scope.authority!==keyFingerprint(authorityPrivateKey)||typeof resolveSender!=='function'||typeof clock!=='function')throw Error('Invalid journal authority or resolver');
-  this.#scope=Object.freeze({...scope});this.#scopeHash=digest(scopeBytes(this.#scope));this.#key=authorityPrivateKey;this.#pub=c.createPublicKey(authorityPrivateKey);this.#resolve=resolveSender;this.#clock=clock;
+  this.#scope=Object.freeze({...scope});this.#scopeHash=scopeFingerprint(this.#scope);this.#key=authorityPrivateKey;this.#pub=c.createPublicKey(authorityPrivateKey);this.#resolve=resolveSender;this.#clock=clock;
   this.#db=new DatabaseSync(path);
   try{
    this.#db.exec('PRAGMA busy_timeout=5000; PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; CREATE TABLE IF NOT EXISTS meta (id INTEGER PRIMARY KEY CHECK(id=1), scope_hash TEXT NOT NULL, frozen TEXT); CREATE TABLE IF NOT EXISTS orders (seq INTEGER PRIMARY KEY, sender TEXT NOT NULL, nonce TEXT NOT NULL, ticket_id TEXT NOT NULL UNIQUE, ticket TEXT NOT NULL, receipt TEXT NOT NULL, UNIQUE(sender,nonce));');
@@ -76,7 +75,7 @@ export class GhostJournal{
    if(!h||!hex(h.sender))throw Error('Invalid sender');
    const pub=this.#resolve(h.sender);
    if(!pub)throw Error('Unknown sender');
-   const ticketId=verifyTicket(ticket,pub,{...scope,now});
+   const ticketId=verifyTicket(ticket,pub,{scope,now});
    if(h.expiresAt<=scope.cutoff)throw Error('Ticket expires before reveal');
    if(this.#db.prepare('SELECT seq FROM orders WHERE sender=? AND nonce=?').get(h.sender,h.nonce))throw Error('Replay rejected');
    const last=this.#db.prepare('SELECT seq,receipt FROM orders ORDER BY seq DESC LIMIT 1').get();
@@ -97,7 +96,7 @@ export class GhostJournal{
  freeze(){
   return this.#tx(()=>{
    const existing=this.#db.prepare('SELECT frozen FROM meta WHERE id=1').get().frozen;
-   if(existing)return JSON.parse(existing);
+   if(existing)return this.transcript().batch;
    const now=this.#now();
    if(now<this.#scope.cutoff)throw Error('Cutoff not reached');
    const receipts=this.#db.prepare('SELECT receipt FROM orders ORDER BY seq').all().map(r=>JSON.parse(r.receipt));
@@ -118,9 +117,10 @@ export class GhostJournal{
  frozenTickets(){
   const {receipts}=this.transcript();
   const rows=this.#db.prepare('SELECT ticket FROM orders ORDER BY seq').all();
+  if(rows.length!==receipts.length)throw Error('Stored ticket count mismatch');
   return rows.map((r,i)=>{
    const ticket=JSON.parse(r.ticket),pub=this.#resolve(ticket.header.sender);
-   const id=verifyTicket(ticket,pub,{...this.#scope,now:receipts[i].acceptedAt});
+   const id=verifyTicket(ticket,pub,{scope:this.#scope,now:receipts[i].acceptedAt});
    if(id!==receipts[i].ticketId)throw Error('Stored ticket mismatch');
    return ticket;
   });
