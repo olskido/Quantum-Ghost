@@ -4,7 +4,7 @@ Experimental Solana anti-MEV developer toolkit. No custody, frontend, hosted ser
 
 ## Scope
 - Ghost Seal: off-chain ML-KEM-768 + HKDF-SHA256 + AES-256-GCM envelope for private order transport.
-- Ghost Guard: inspect signed legacy/v0 transactions, verify signatures, approved message commitment and Jito read-only protection marker. Initially reject address lookup tables and newer transaction formats.
+- Ghost Guard: inspect signed legacy/v0 transactions, verify signatures, approved message commitment and Jito read-only protection marker. v0.5 accepts separately approved v0 lookup-table resolutions from trusted finalized snapshots; newer transaction formats still fail closed.
 - Ghost Relay: explicit opt-in submission to the Jito Block Engine, no ordinary RPC fallback, no automatic retries. Acknowledgement is not settlement.
 - Ghost Execution: experimental signed encrypted-order tickets, persistent replay-safe admission, signed frozen transcripts and client-controlled one-time KEM opening. v0.3 adds local 3-of-4 pinned witness voting, not a deployed independent witness network. v0.4 adds a local witnessed transaction planner and single-use reservation journal. Real settlement and independent witness infrastructure are research goals, not implemented guarantees.
 
@@ -72,4 +72,8 @@ On the exact local witness source and tests, Node 22.16.0 passed the 3 new class
 
 ## v0.4 transaction binding
 
-See [SETTLEMENT.md](docs/SETTLEMENT.md). This local-only prototype validates exact signed transaction bytes against independently pinned approvals, builds the committed sequence from all openings and atomically reserves unique transaction identifiers. No broadcast path exists in this module. Three new tests passed on Node 22.16.0, with two native end-to-end tests skipped; Node 24 verification is pending. It does not enforce the sequence on-chain or verify DEX swap economics.
+See [SETTLEMENT.md](docs/SETTLEMENT.md). This local-only prototype validates exact signed transaction bytes against independently pinned approvals, builds the committed sequence from all openings and atomically reserves unique transaction identifiers. No broadcast path exists in this module. Three new tests passed on Node 22.16.0, with two native end-to-end tests skipped; Owner-provided Node 24.23.0 terminal output at 6a14623 subsequently confirmed 25 passes, 0 failures and 1 expected skip, including native settlement and cross-epoch reservation tests. It does not enforce the sequence on-chain or verify DEX swap economics.
+
+## v0.5 DEX compatibility
+
+See [DEX_COMPATIBILITY.md](docs/DEX_COMPATIBILITY.md). Adds v0 lookup-table account resolution, full instruction inspection, and strict offline Raydium CPMM exact-input policy checks. Six new tests passed on Node 22.16.0; no live RPC, validator or swap verification has occurred. Full Node 24 verification is pending. No real settlement or public package release.
