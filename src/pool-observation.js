@@ -14,6 +14,9 @@ export function readOnlyPoolRoles(account,pool){
  check(b.length===637&&b.toString('base64')===account.data[0]&&b.subarray(0,8).equals(disc),'Unsupported observed pool layout');
  check(addr(b,232)===SPL_TOKEN&&addr(b,264)===SPL_TOKEN&&b[328]===253&&(b[329]&4)===0,'Unsupported pool token program, authority bump or status');
  const roles={pool,ammConfig:addr(b,8),inputVault:addr(b,72),outputVault:addr(b,104),inputMint:addr(b,168),outputMint:addr(b,200),observation:addr(b,296),authority:CPMM_AUTHORITY};
+ // Preserve the historical USDC-to-wSOL direction when this pair is observed.
+ const USDC='EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v',WSOL='So11111111111111111111111111111111111111112';
+ if(roles.inputMint===WSOL&&roles.outputMint===USDC){[roles.inputMint,roles.outputMint]=[roles.outputMint,roles.inputMint];[roles.inputVault,roles.outputVault]=[roles.outputVault,roles.inputVault];}
  const unique=[pool,roles.ammConfig,roles.inputVault,roles.outputVault,roles.inputMint,roles.outputMint,roles.observation,roles.authority];
  check(new Set(unique).size===unique.length&&unique.every(x=>x!=='11111111111111111111111111111111'),'Invalid observed pool account roles');
  return roles;
