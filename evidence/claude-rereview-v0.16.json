@@ -1,0 +1,17 @@
+{
+  "source": "Owner pasted excerpt of Claude v0.16 re-review; not independently rerun by assistant",
+  "reviewedCommit": "6ad70bad607b8303d005703b56bbc887d2fb0a0d",
+  "version": "0.16.0-alpha.0",
+  "experimentalNpmPublication": "GO with prerelease dist-tag",
+  "productionFinancialUse": "NO-GO",
+  "originalPackageReleaseBlockersClosed": 5,
+  "remainingPackageSecurityBlockers": 0,
+  "originalF1ExploitRegression": {
+    "checksPassed": 14,
+    "checksFailed": 0,
+    "rawSealStillPermitsEquivocalDecryption": true,
+    "legitimateOpeningAcceptedByBothRevealApis": true,
+    "alternatePlaintextDecryptionSucceedsButAuthenticatedOpeningRejected": "Plaintext commitment mismatch"
+  },
+  "limitations": "Only excerpt supplied. Two deliberate publication steps referenced by reviewer but not included in excerpt; exact package inspection output not provided. No publication or deployment. Source-only reviewer assessment, not third-party audit."
+}
