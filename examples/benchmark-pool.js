@@ -2,6 +2,7 @@ import {createHash} from 'node:crypto';
 import {setTimeout as sleep} from 'node:timers/promises';
 import {decodeAddress} from '../src/lookup.js';
 import {mainnetReadOnly,DEMO_POOL} from '../src/raydium-fork.js';
+import {discoverActivePool} from '../src/pool-discovery.js';
 import {readOnlyPoolRoles} from '../src/pool-observation.js';
 import {RAYDIUM_CPMM,SPL_TOKEN} from '../src/raydium.js';
 import {stateCommitment} from '../src/state-commitment.js';
@@ -9,8 +10,10 @@ import {summarizeStateSurvival,summarizeTimings} from '../src/benchmark-stats.js
 const check=(ok,msg)=>{if(!ok)throw Error(msg);};
 const uint=n=>Number.isSafeInteger(n)&&n>=0;
 const disc=name=>createHash('sha256').update('account:'+name).digest().subarray(0,8);
-check(process.argv.length===2||(process.argv.length===3&&typeof process.argv[2]==='string'),'Usage: bench:pool [CPMM pool address]');
-const pool=process.argv[2]??DEMO_POOL;decodeAddress(pool);
+check(process.argv.length===2||(process.argv.length===3&&typeof process.argv[2]==='string'),'Usage: bench:pool [CPMM pool address | --active]');
+const discovery=process.argv[2]==='--active'?await discoverActivePool({exclude:DEMO_POOL}):null;
+const pool=discovery?.pool??process.argv[2]??DEMO_POOL;decodeAddress(pool);
+if(discovery)console.log('Selected public directory candidate: '+JSON.stringify(discovery));
 const call=mainnetReadOnly(),genesis=await call('getGenesisHash');
 check(typeof genesis==='string'&&genesis.startsWith('5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp'),'Unexpected public genesis');
 const read=async(addresses,minContextSlot=0)=>{
@@ -19,6 +22,7 @@ const read=async(addresses,minContextSlot=0)=>{
  return r;
 };
 const first=await read([pool]),roles=readOnlyPoolRoles(first.value[0],pool);
+if(discovery)check(JSON.stringify([...discovery.mints].sort())===JSON.stringify([roles.inputMint,roles.outputMint].sort()),'Directory and on-chain pool mints differ');
 const addresses=[roles.ammConfig,roles.pool,roles.inputVault,roles.outputVault];
 check(new Set(addresses).size===4,'Duplicate commitment accounts');
 const rows=(result)=>{
@@ -45,4 +49,4 @@ try{
 }catch(e){failure=e instanceof Error?e.message:'Snapshot error';process.exitCode=1;}
 let summary=null;
 try{if(samples.length>=2)summary=summarizeStateSurvival(samples);}catch(e){failure=e.message;process.exitCode=1;}
-console.log(JSON.stringify({state:failure?'public-pool-benchmark-incomplete':'public-pool-benchmark-complete',pool,mints:[roles.inputMint,roles.outputMint],genesis,commitment:'finalized',targetSamples:target,minDelayBetweenRequestsMs:intervalMs,horizonsMs:[2000,4000,8000],summary,rpcTiming:samples.length?summarizeTimings(samples.map(s=>s.rpcMs)):null,samples,error:failure,readOnly:true,signedTransactions:0,submittedTransactions:0,realFunds:false,mevProtectionDemonstrated:false,limitations:'One pool, overlapping windows, finalized snapshots only, changes between samples may be missed, not a live landing or rejection probability.'},null,2));
+console.log(JSON.stringify({state:failure?'public-pool-benchmark-incomplete':'public-pool-benchmark-complete',pool,discovery,mints:[roles.inputMint,roles.outputMint],genesis,commitment:'finalized',targetSamples:target,minDelayBetweenRequestsMs:intervalMs,horizonsMs:[2000,4000,8000],summary,rpcTiming:samples.length?summarizeTimings(samples.map(s=>s.rpcMs)):null,samples,error:failure,readOnly:true,signedTransactions:0,submittedTransactions:0,realFunds:false,mevProtectionDemonstrated:false,limitations:'One pool, overlapping windows, finalized snapshots only, changes between samples may be missed, not a live landing or rejection probability.'},null,2));
