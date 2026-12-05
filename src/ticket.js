@@ -1,12 +1,17 @@
 import * as c from 'node:crypto';
 const hex64=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
-const domain='QG/TICKET/1';
+const domain='QG/TICKET/2';
 export function scopeFingerprint(s){
   if(!s||!['localnet','devnet','mainnet-beta'].includes(s.network)||!hex64(s.audience)||!hex64(s.authority)||typeof s.epoch!=='string'||!/^[a-zA-Z0-9_-]{1,64}$/.test(s.epoch)||!Number.isSafeInteger(s.cutoff)||s.cutoff<0||!Number.isSafeInteger(s.maxOrders)||s.maxOrders<1||s.maxOrders>10000)throw Error('Invalid scope');
   return digest(canonical(['QG/SCOPE/1',s.network,s.audience,s.epoch,s.cutoff,s.maxOrders,s.authority]));
 }
 export const digest=bytes=>c.createHash('sha256').update(bytes).digest('hex');
 export const canonical=values=>Buffer.from(JSON.stringify(values),'utf8');
+/** Salt stays private until opening; fixed-length salt and domain bind arbitrary bytes. */
+export function plaintextCommitment(payload,salt){
+  if(!(payload instanceof Uint8Array)||payload.length<1||payload.length>16384||!(salt instanceof Uint8Array)||salt.length!==32)throw Error('Invalid plaintext commitment input');
+  return c.createHash('sha256').update('QG/PLAINTEXT/2\0','utf8').update(salt).update(payload).digest('hex');
+}
 export function keyFingerprint(key){
   const pub=key.type==='private'?c.createPublicKey(key):key;
   if(pub.type!=='public')throw Error('Expected public key');
@@ -32,17 +37,17 @@ export function envelopeDigest(e){
   return digest(canonical([e.suite,e.kid,e.kem,e.iv,e.ciphertext,e.tag]));
 }
 function validateHeader(h){
-  exact(h,['version','scopeHash','network','audience','epoch','sender','algorithm','nonce','issuedAt','expiresAt','envelopeHash']);
-  if(h.version!==1||!hex64(h.scopeHash)||!['localnet','devnet','mainnet-beta'].includes(h.network)||!hex64(h.audience)||!hex64(h.sender)||!hex64(h.nonce)||!hex64(h.envelopeHash)||!['ed25519','ml-dsa-65'].includes(h.algorithm)||typeof h.epoch!=='string'||!/^[a-zA-Z0-9_-]{1,64}$/.test(h.epoch))throw Error('Invalid ticket header');
+  exact(h,['version','scopeHash','network','audience','epoch','sender','algorithm','nonce','issuedAt','expiresAt','envelopeHash','plaintextCommitment']);
+  if(h.version!==2||!hex64(h.scopeHash)||!['localnet','devnet','mainnet-beta'].includes(h.network)||!hex64(h.audience)||!hex64(h.sender)||!hex64(h.nonce)||!hex64(h.envelopeHash)||!hex64(h.plaintextCommitment)||!['ed25519','ml-dsa-65'].includes(h.algorithm)||typeof h.epoch!=='string'||!/^[a-zA-Z0-9_-]{1,64}$/.test(h.epoch))throw Error('Invalid ticket header');
   if(!Number.isSafeInteger(h.issuedAt)||h.issuedAt<0||!Number.isSafeInteger(h.expiresAt)||h.expiresAt<=h.issuedAt||h.expiresAt-h.issuedAt>120000)throw Error('Invalid ticket lifetime');
 }
 export function ticketBytes(h){
   validateHeader(h);
-  return canonical([domain,h.version,h.scopeHash,h.network,h.audience,h.epoch,h.sender,h.algorithm,h.nonce,h.issuedAt,h.expiresAt,h.envelopeHash]);
+  return canonical([domain,h.version,h.scopeHash,h.network,h.audience,h.epoch,h.sender,h.algorithm,h.nonce,h.issuedAt,h.expiresAt,h.envelopeHash,h.plaintextCommitment]);
 }
-export function createTicket(envelope,privateKey,{scope,issuedAt=Date.now(),expiresAt=issuedAt+60000,nonce=c.randomBytes(32).toString('hex')}={}){
+export function createTicket(envelope,privateKey,{scope,issuedAt=Date.now(),expiresAt=issuedAt+60000,nonce=c.randomBytes(32).toString('hex'),plaintextCommitment}={}){
   const algorithm=signingType(privateKey,'private');
-  const header={version:1,scopeHash:scopeFingerprint(scope),network:scope.network,audience:scope.audience,epoch:scope.epoch,sender:keyFingerprint(privateKey),algorithm,nonce,issuedAt,expiresAt,envelopeHash:envelopeDigest(envelope)};
+  const header={version:2,scopeHash:scopeFingerprint(scope),network:scope.network,audience:scope.audience,epoch:scope.epoch,sender:keyFingerprint(privateKey),algorithm,nonce,issuedAt,expiresAt,envelopeHash:envelopeDigest(envelope),plaintextCommitment};
   const signature=c.sign(null,ticketBytes(header),privateKey).toString('base64');
   return {header,signature,envelope:structuredClone(envelope)};
 }
