@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {summarizeTimings,summarizeStateSurvival} from '../src/benchmark-stats.js';
+import {summarizeTimings,summarizeStateSurvival,summarizeAdmissionBudgets} from '../src/benchmark-stats.js';
 test('nearest-rank timings are deterministic and input is not mutated',()=>{
  const a=[5,1,3,2,4];assert.deepEqual(summarizeTimings(a),{count:5,minMs:1,p50Ms:3,p95Ms:5,maxMs:5,meanMs:3});assert.deepEqual(a,[5,1,3,2,4]);
  for(const x of [[],[NaN],[Infinity],[-1]])assert.throws(()=>summarizeTimings(x));
@@ -15,4 +15,9 @@ test('survival counts intermediate changes and excludes duplicate slot observati
 test('inconsistent or unordered finalized snapshots fail closed',()=>{
  const s={elapsedMs:0,slot:1,root:a};for(const p of [{elapsedMs:1,slot:1,root:b},{elapsedMs:1,slot:0,root:a},{elapsedMs:0,slot:2,root:a},{elapsedMs:1,slot:2,root:'bad'}])assert.throws(()=>summarizeStateSurvival([s,p]));
  assert.equal(summarizeStateSurvival([s,{elapsedMs:10000,slot:2,root:a}],[2000],100).windows[0].eligible,0);
+});
+test('admission budget comparisons treat the exact cutoff as closed',()=>{
+ const r=summarizeAdmissionBudgets([999,1000,1500,4000]);
+ assert.deepEqual(r.budgets,[{budgetMs:1000,within:1,missed:3,withinPct:25},{budgetMs:2000,within:3,missed:1,withinPct:75},{budgetMs:4000,within:3,missed:1,withinPct:75}]);
+ assert.throws(()=>summarizeAdmissionBudgets([1],[0]));assert.throws(()=>summarizeAdmissionBudgets([]));
 });
