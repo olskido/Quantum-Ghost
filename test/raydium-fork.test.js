@@ -5,7 +5,7 @@ import {base58} from '../src/guard.js';
 import {decodeAddress} from '../src/lookup.js';
 import {RAYDIUM_CPMM,SPL_TOKEN} from '../src/raydium.js';
 import {CPMM_AUTHORITY} from '../src/raydium-evidence.js';
-import {DEMO_POOL,USDC,WSOL,pubkey,poolRoles,syntheticTokenAccount,buildRaydiumFixtureSwap,mainnetReadOnly} from '../src/raydium-fork.js';
+import {DEMO_POOL,USDC,WSOL,CHALLENGE_INPUT,pubkey,poolRoles,syntheticTokenAccount,buildRaydiumFixtureSwap,mainnetReadOnly} from '../src/raydium-fork.js';
 const key=n=>base58(Buffer.alloc(32,n));
 const payer=c.generateKeyPairSync('ed25519');
 const accounts={payer:pubkey(payer.publicKey),pool:DEMO_POOL,authority:CPMM_AUTHORITY,ammConfig:key(2),source:key(3),destination:key(4),inputVault:key(5),outputVault:key(6),inputTokenProgram:SPL_TOKEN,outputTokenProgram:SPL_TOKEN,inputMint:USDC,outputMint:WSOL,observation:key(7)};
@@ -23,4 +23,9 @@ test('public pool roles are bound to exact program and mint direction',()=>{
 });
 test('public snapshot adapter refuses transaction submission before transport',async()=>{
  let calls=0;const rpc=mainnetReadOnly({transport:async(url,opts)=>{calls++;assert.equal(url,'https://api.mainnet-beta.solana.com');assert.equal(opts.redirect,'error');const p=JSON.parse(opts.body);return new Response(JSON.stringify({jsonrpc:'2.0',id:p.id,result:'fixture'}));}});assert.equal(await rpc('getGenesisHash'),'fixture');await assert.rejects(rpc('sendTransaction',[]),/read-only/);assert.equal(calls,1);
+});
+
+test('explicit local competitor fixture has fixed bounded synthetic input; default remains unchanged',()=>{
+ const r=buildRaydiumFixtureSwap({payer,accounts,blockhash:key(8),challenge:true});assert.equal(r.verified.amountIn,CHALLENGE_INPUT);assert.equal(r.policy.amountIn,1000000000n);assert.equal(buildRaydiumFixtureSwap({payer,accounts,blockhash:key(8)}).verified.amountIn,1000000n);
+ const a=syntheticTokenAccount(USDC,accounts.payer,CHALLENGE_INPUT,{challenge:true});assert.equal(Buffer.from(a.data[0],'base64').readBigUInt64LE(64),CHALLENGE_INPUT);assert.throws(()=>syntheticTokenAccount(USDC,accounts.payer,CHALLENGE_INPUT));assert.throws(()=>syntheticTokenAccount(USDC,accounts.payer,CHALLENGE_INPUT+1n,{challenge:true}));assert.throws(()=>syntheticTokenAccount(WSOL,accounts.payer,CHALLENGE_INPUT,{challenge:true}));
 });
