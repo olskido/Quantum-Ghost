@@ -1,6 +1,6 @@
 {
   "name": "quantum-ghost",
-  "version": "0.13.0-alpha.0",
+  "version": "0.13.1-alpha.0",
   "private": true,
   "type": "module",
   "description": "Experimental Solana anti-MEV and post-quantum order transport toolkit",
