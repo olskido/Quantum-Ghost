@@ -17,7 +17,7 @@ function fixture(t,algorithm='ed25519'){
  const journals=[],witnesses=[];
  t.after(()=>{for(const j of journals)j.close();for(const w of witnesses)w.close();rmSync(dir,{recursive:true,force:true});});
  const envelope={suite:'QG1/ML-KEM-768/HKDF-SHA256/AES-256-GCM',kid:'a'.repeat(64),kem:Buffer.alloc(1088,1).toString('base64'),iv:Buffer.alloc(12,2).toString('base64'),ciphertext:'Aw==',tag:Buffer.alloc(16,4).toString('base64')};
- const ticket=()=>createTicket(envelope,sender.privateKey,{scope,issuedAt:1000000,expiresAt:1005000});
+ const ticket=()=>createTicket(envelope,sender.privateKey,{scope,issuedAt:1000000,expiresAt:1005000,plaintextCommitment:'c'.repeat(64)});
  const journal=()=>{const j=new GhostJournal(':memory:',{scope,authorityPrivateKey:authority.privateKey,resolveSender:()=>sender.publicKey,clock:()=>now});journals.push(j);return j;};
  const witness=(i,filename='w'+i)=>{const w=new GhostWitness(join(dir,filename+'.sqlite'),{privateKey:keys[i].privateKey,witnessPublicKeys:pubs,authorityPublicKey:authority.publicKey,clock:()=>now});witnesses.push(w);return w;};
  const proof=transcript=>({scope,transcript,authorityPublicKey:authority.publicKey,witnessPublicKeys:pubs,now});
@@ -58,4 +58,5 @@ test('native ML-KEM opening requires ML-DSA witness quorum',{skip:typeof c.encap
  assert.throws(()=>order.releaseOpening({...proof,votes:votes.slice(0,2),observedRoot:transcript.batch.root}),/Three/);
  const release=order.releaseOpening(proof);
  assert.deepEqual(openWitnessedOrder(order.ticket,f.sender.publicKey,release,proof),payload);
+ assert.throws(()=>openWitnessedOrder(order.ticket,f.sender.publicKey,{...release,salt:'00'.repeat(32)},proof),/Plaintext commitment mismatch/);
 });
