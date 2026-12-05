@@ -1,0 +1,20 @@
+# Threat model
+
+Status: experimental, unaudited. No mainnet transaction or deployment has been performed.
+
+## What is protected
+Seal provides recipient-targeted authenticated encryption of bytes, not proof of sender identity. Pin and authenticate recipient public keys independently. Ciphertext is off-chain; a recipient with the private key can decrypt before execution. Replay prevention, expiry, chain binding, sender authentication and encrypted settlement require an authenticated order protocol and are not provided by Seal itself. Do not send real orders to an untrusted recipient. No forward secrecy is claimed against compromise of a recipient's long-lived key.
+
+Guard verifies signatures, an independently approved exact message hash, expected fee payer, top-level program allowlist, supported wire format and a referenced static read-only Jito marker. It does NOT interpret swaps, amounts, token mints, CPI behavior, fees, tips, slippage, durable nonces or blockhash validity. Integrators must validate these independently before authorizing a message; computing approval from untrusted bytes is not a valid review. Address lookup tables are rejected initially, limiting compatibility with aggregator transactions. Legacy/v0 transactions only, conservative 1232-byte cap.
+
+Relay submits plaintext signed bytes over HTTPS to Jito's bundle-only endpoint after explicit opt-in. Jito can see and reorder information outside the protection scope. The documented marker applies to Jito bundle rules, not global validator ordering. No automatic fallback or retries. Response acknowledgement is not confirmation. Reconcile by signature through a trusted RPC before resubmission. No fees, tips or signing are added by this SDK. Simulate via a trusted private RPC only if accepting the disclosure risk; Jito skips preflight.
+
+## Research gates
+1. Authenticated order schema with expiry, nonce, route constraints and replay-safe state.
+2. Enforce ordering commitment before disclosure, with independent participants or explicit trust model; do not conflate recipient encryption with threshold encryption.
+3. Prove settlement cannot be reordered or exploited after decryption; define liveness, censorship and rollback behavior.
+4. Validate against actual DEX integration, loaded addresses and CPI effects.
+5. Measure leakage, latency, fill rates, MEV exposure and failure costs against baseline Jito routing.
+6. Independent cryptographic and Solana security review before production.
+
+This code does not provide quantum-resistant Solana transaction signatures, hide confirmed transactions, prevent all MEV, guarantee fills, or guarantee better prices.
