@@ -1,7 +1,7 @@
 import * as c from 'node:crypto';
 import {base58} from './guard.js';
 import {decodeAddress} from './lookup.js';
-import {guardRaydiumSwap,RAYDIUM_CPMM,COMPUTE_BUDGET,SPL_TOKEN} from './raydium.js';
+import {guardRaydiumSwap,guardRaydiumStateSwap,INSTRUCTIONS_SYSVAR,RAYDIUM_CPMM,COMPUTE_BUDGET,SPL_TOKEN} from './raydium.js';
 import {CPMM_AUTHORITY} from './raydium-evidence.js';
 export const DEMO_POOL='7JuwJuNU88gurFnyWeiyGKbFmExMWcmRZntn9imEzdny';
 export const USDC='EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
@@ -35,23 +35,25 @@ export function syntheticTokenAccount(mint,owner,amount,{challenge=false}={}){
  if(mint===WSOL){b.writeUInt32LE(1,109);b.writeBigUInt64LE(BigInt(rent),113);}
  return {lamports:rent+(mint===WSOL?Number(amount):0),owner:SPL_TOKEN,executable:false,rentEpoch:0,data:[b.toString('base64'),'base64']};
 }
-export function buildRaydiumFixtureSwap({payer,accounts,blockhash,minimumOut=MIN_OUTPUT,challenge=false}){
+export function buildRaydiumFixtureSwap({payer,accounts,blockhash,minimumOut=MIN_OUTPUT,challenge=false,stateGuard}){
  const amount=challenge===true?CHALLENGE_INPUT:INPUT;
+ if(stateGuard!==undefined)check(challenge!==true&&typeof stateGuard.root==='string'&&/^[0-9a-f]{64}$/.test(stateGuard.root),'Invalid guarded fixture scope');
  check(accounts.payer===pubkey(payer.publicKey)&&accounts.pool===DEMO_POOL&&accounts.inputMint===USDC&&accounts.outputMint===WSOL&&accounts.authority===CPMM_AUTHORITY,'Fixture scope mismatch');
  const writable=['payer','pool','source','destination','inputVault','outputVault','observation'];
  const readonly=['authority','ammConfig','inputMint','outputMint'];
- const keys=[...writable.map(k=>accounts[k]),...readonly.map(k=>accounts[k]),SPL_TOKEN,RAYDIUM_CPMM,COMPUTE_BUDGET,MARKER];
+ const keys=[...writable.map(k=>accounts[k]),...readonly.map(k=>accounts[k]),SPL_TOKEN,RAYDIUM_CPMM,COMPUTE_BUDGET,MARKER,...(stateGuard?[stateGuard.programId,INSTRUCTIONS_SYSVAR]:[])];
  check(new Set(keys).size===keys.length,'Duplicate fixture account');
  const ix=(program,addresses,data)=>{const indexes=addresses.map(a=>keys.indexOf(a));check(indexes.every(i=>i>=0),'Missing account');return Buffer.concat([Buffer.from([keys.indexOf(program),indexes.length,...indexes,data.length]),data]);};
  const limit=Buffer.alloc(5);limit[0]=2;limit.writeUInt32LE(200000,1);
  const price=Buffer.alloc(9);price[0]=3;
  const swap=Buffer.alloc(24);disc('global:swap_base_input').copy(swap);swap.writeBigUInt64LE(amount,8);swap.writeBigUInt64LE(minimumOut,16);
  const roles=['payer','authority','ammConfig','pool','source','destination','inputVault','outputVault','inputTokenProgram','outputTokenProgram','inputMint','outputMint','observation'];
- const msg=Buffer.concat([Buffer.from([1,0,8,15]),...keys.map(decodeAddress),decodeAddress(blockhash),Buffer.from([3]),ix(COMPUTE_BUDGET,[MARKER],limit),ix(COMPUTE_BUDGET,[],price),ix(RAYDIUM_CPMM,roles.map(r=>accounts[r]),swap)]);
+ const assertion=stateGuard?[ix(stateGuard.programId,[accounts.ammConfig,accounts.pool,accounts.inputVault,accounts.outputVault,INSTRUCTIONS_SYSVAR],Buffer.from(stateGuard.root,'hex'))]:[];
+ const msg=Buffer.concat([Buffer.from([1,0,keys.length-7,keys.length]),...keys.map(decodeAddress),decodeAddress(blockhash),Buffer.from([stateGuard?4:3]),ix(COMPUTE_BUDGET,[MARKER],limit),ix(COMPUTE_BUDGET,[],price),...assertion,ix(RAYDIUM_CPMM,roles.map(r=>accounts[r]),swap)]);
  const bytes=Buffer.concat([Buffer.from([1]),c.sign(null,msg,payer.privateKey),msg]);
- const approval={approvedMessageHash:sha(msg),expectedFeePayer:accounts.payer,allowedPrograms:[COMPUTE_BUDGET,RAYDIUM_CPMM]};
- const policy={accounts,amountIn:amount,minimumOutput:MIN_OUTPUT,maxComputeUnits:200000,maxPriorityFeeLamports:0n};
- const verified=guardRaydiumSwap(bytes,approval,policy);
+ const approval={approvedMessageHash:sha(msg),expectedFeePayer:accounts.payer,allowedPrograms:[COMPUTE_BUDGET,RAYDIUM_CPMM,...(stateGuard?[stateGuard.programId]:[])]};
+ const policy={accounts,amountIn:amount,minimumOutput:MIN_OUTPUT,maxComputeUnits:200000,maxPriorityFeeLamports:0n,...(stateGuard?{stateGuard:{...stateGuard}}:{})};
+ const verified=(stateGuard?guardRaydiumStateSwap:guardRaydiumSwap)(bytes,approval,policy);
  return {bytes,msg,approval,policy,verified};
 }
 export function mainnetReadOnly({transport=globalThis.fetch}={}){
