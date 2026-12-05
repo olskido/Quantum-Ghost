@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import * as c from 'node:crypto';
 import {base58} from '../src/guard.js';
 import {decodeAddress} from '../src/lookup.js';
-import {RAYDIUM_CPMM,SPL_TOKEN} from '../src/raydium.js';
+import {guardRaydiumSwap,guardRaydiumStateSwap,INSTRUCTIONS_SYSVAR,RAYDIUM_CPMM,SPL_TOKEN} from '../src/raydium.js';
 import {CPMM_AUTHORITY} from '../src/raydium-evidence.js';
 import {DEMO_POOL,USDC,WSOL,CHALLENGE_INPUT,pubkey,poolRoles,syntheticTokenAccount,buildRaydiumFixtureSwap,mainnetReadOnly} from '../src/raydium-fork.js';
 const key=n=>base58(Buffer.alloc(32,n));
@@ -28,4 +28,20 @@ test('public snapshot adapter refuses transaction submission before transport',a
 test('explicit local competitor fixture has fixed bounded synthetic input; default remains unchanged',()=>{
  const r=buildRaydiumFixtureSwap({payer,accounts,blockhash:key(8),challenge:true});assert.equal(r.verified.amountIn,CHALLENGE_INPUT);assert.equal(r.policy.amountIn,1000000000n);assert.equal(buildRaydiumFixtureSwap({payer,accounts,blockhash:key(8)}).verified.amountIn,1000000n);
  const a=syntheticTokenAccount(USDC,accounts.payer,CHALLENGE_INPUT,{challenge:true});assert.equal(Buffer.from(a.data[0],'base64').readBigUInt64LE(64),CHALLENGE_INPUT);assert.throws(()=>syntheticTokenAccount(USDC,accounts.payer,CHALLENGE_INPUT));assert.throws(()=>syntheticTokenAccount(USDC,accounts.payer,CHALLENGE_INPUT+1n,{challenge:true}));assert.throws(()=>syntheticTokenAccount(WSOL,accounts.payer,CHALLENGE_INPUT,{challenge:true}));
+});
+
+test('guarded fixture explicitly binds root, program and account sequence; default rejects',()=>{
+ const stateGuard={programId:key(19),root:'ab'.repeat(32)};
+ const r=buildRaydiumFixtureSwap({payer,accounts,blockhash:key(8),stateGuard});
+ assert.ok(r.bytes.length<=1232);assert.equal(r.verified.amountIn,1000000n);
+ const ix=r.verified.transaction.decodedInstructions[2];
+ assert.equal(ix.program,stateGuard.programId);assert.equal(ix.dataHex,stateGuard.root);
+ assert.deepEqual(ix.accounts.map(a=>a.address),[accounts.ammConfig,accounts.pool,accounts.inputVault,accounts.outputVault,INSTRUCTIONS_SYSVAR]);
+ assert.deepEqual(ix.accounts.map(a=>a.writable),[false,true,true,true,false]);
+ assert.throws(()=>guardRaydiumSwap(r.bytes,r.approval,r.policy),/shape/);
+ assert.throws(()=>guardRaydiumStateSwap(r.bytes,r.approval,{...r.policy,stateGuard:{...stateGuard,root:'cd'.repeat(32)}}),/assertion mismatch/);
+ assert.throws(()=>guardRaydiumStateSwap(r.bytes,r.approval,{...r.policy,stateGuard:{...stateGuard,programId:key(20)}}),/assertion mismatch/);
+ assert.throws(()=>guardRaydiumStateSwap(r.bytes,r.approval,{...r.policy,accounts:{...accounts,inputVault:accounts.outputVault,outputVault:accounts.inputVault}}),/assertion account mismatch/);
+ const plain=buildRaydiumFixtureSwap({payer,accounts,blockhash:key(8)});
+ assert.throws(()=>guardRaydiumStateSwap(plain.bytes,plain.approval,{...plain.policy,stateGuard}),/shape/);
 });
