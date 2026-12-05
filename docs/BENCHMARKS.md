@@ -1,5 +1,7 @@
 # Performance and state survival — v0.13
 
+> **v0.16 research update:** See [REVIEW_REMEDIATION.md](REVIEW_REMEDIATION.md) and the current [README](../README.md). Historical milestones below retain their original version context. Signed tickets now require v2 plaintext commitment and salt at reveal; v1 rejected. Mainnet relay disabled; no production release.
+
 Two bounded research benchmarks, no real-money execution.
 
 ## Local workflow benchmark
