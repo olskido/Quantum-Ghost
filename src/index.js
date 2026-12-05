@@ -8,3 +8,4 @@ export * from './witness.js';
 export * from './settlement.js';
 export * from './lookup.js';
 export * from './raydium.js';
+export * from './raydium-evidence.js';
