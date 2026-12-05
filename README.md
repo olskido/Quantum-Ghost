@@ -6,7 +6,7 @@ Experimental Solana anti-MEV developer toolkit. No custody, frontend, hosted ser
 - Ghost Seal: off-chain ML-KEM-768 + HKDF-SHA256 + AES-256-GCM envelope for private order transport.
 - Ghost Guard: inspect signed legacy/v0 transactions, verify signatures, approved message commitment and Jito read-only protection marker. Initially reject address lookup tables and newer transaction formats.
 - Ghost Relay: explicit opt-in submission to the Jito Block Engine, no ordinary RPC fallback, no automatic retries. Acknowledgement is not settlement.
-- Ghost Execution: experimental signed encrypted-order tickets, persistent replay-safe admission, signed frozen transcripts and client-controlled one-time KEM opening. v0.3 adds local 3-of-4 pinned witness voting, not a deployed independent witness network. Real settlement and independent witness infrastructure are research goals, not implemented guarantees.
+- Ghost Execution: experimental signed encrypted-order tickets, persistent replay-safe admission, signed frozen transcripts and client-controlled one-time KEM opening. v0.3 adds local 3-of-4 pinned witness voting, not a deployed independent witness network. v0.4 adds a local witnessed transaction planner and single-use reservation journal. Real settlement and independent witness infrastructure are research goals, not implemented guarantees.
 
 **Research software. Not audited. Do not use with real funds until reviewed and verified.** Jito sees plaintext signed transactions; encryption to a recipient does not hide orders from that recipient or prevent malicious ordering. No blanket MEV resistance or quantum-safe Solana signatures are claimed.
 
@@ -68,4 +68,8 @@ Read [ORDER_PROTOCOL.md](docs/ORDER_PROTOCOL.md) before trying the local admissi
 
 ## v0.3 witness verification
 
-On the exact local witness source and tests, Node 22.16.0 passed the 3 new classical witness tests; the native ML-DSA/ML-KEM witnessed-opening test was skipped. Node 24 verification remains required for that path. The existing v0.2 native result remains verified. No production settlement or validator-level anti-MEV guarantee has been demonstrated.
+On the exact local witness source and tests, Node 22.16.0 passed the 3 new classical witness tests; the native ML-DSA/ML-KEM witnessed-opening test was skipped. Owner-provided Node 24.23.0 terminal output at 47a8462 then confirmed v0.3: 20 passes, 0 failures, 1 expected skip, including the native witnessed opening test. The existing v0.2 native result remains verified. No production settlement or validator-level anti-MEV guarantee has been demonstrated.
+
+## v0.4 transaction binding
+
+See [SETTLEMENT.md](docs/SETTLEMENT.md). This local-only prototype validates exact signed transaction bytes against independently pinned approvals, builds the committed sequence from all openings and atomically reserves unique transaction identifiers. No broadcast path exists in this module. Three new tests passed on Node 22.16.0, with two native end-to-end tests skipped; Node 24 verification is pending. It does not enforce the sequence on-chain or verify DEX swap economics.
