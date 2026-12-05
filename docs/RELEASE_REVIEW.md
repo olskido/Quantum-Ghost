@@ -1,5 +1,7 @@
 # Quantum Ghost v0.15 — independent review handoff
 
+> **v0.16 research update:** See [REVIEW_REMEDIATION.md](REVIEW_REMEDIATION.md) and the current [README](../README.md). Historical milestones below retain their original version context. Signed tickets now require v2 plaintext commitment and salt at reveal; v1 rejected. Mainnet relay disabled; no production release.
+
 Review implementation commit 3501e125710bcbb9c51f860a5e33a81cee6ef3f1 (this document is added after that commit). PR #1 remains draft and package private. No production release approval.
 
 ## Verified owner evidence
